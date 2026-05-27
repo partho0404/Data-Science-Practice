@@ -93,6 +93,7 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      line-height: 1.8; /* Task 3: increased from browser default */
       transition: background var(--transition), color var(--transition);
       overflow-x: hidden;
     }
@@ -243,6 +244,16 @@
     .topic-item.visited .check { opacity: 1; color: var(--tag-easy); }
     .topic-num { font-size: 10px; color: rgba(255,255,255,0.2); flex-shrink: 0; width: 16px; }
     .topic-title { flex: 1; line-height: 1.3; }
+    /* Task 2: read-time badge */
+    .time-badge {
+      font-size: 9px;
+      color: rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.07);
+      border-radius: 99px;
+      padding: 1px 5px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
 
     /* Bottom test button */
     .sidebar-footer {
@@ -459,11 +470,11 @@
       margin-bottom: 12px;
     }
     .topic-header h1 {
-      font-size: 28px;
-      font-weight: 800;
+      font-size: 2rem; /* Task 3: 28px → 2rem (32px), weight 600 */
+      font-weight: 600;
       color: var(--text);
       letter-spacing: -0.5px;
-      line-height: 1.2;
+      line-height: 1.25;
       margin-bottom: 10px;
     }
     .summary-line {
@@ -476,6 +487,11 @@
     /* Section blocks */
     .section {
       margin-bottom: 40px;
+      /* Task 3: subtle box-shadow on content sections */
+      background: var(--card);
+      border-radius: var(--radius-sm);
+      padding: 20px 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
     }
     .section h2 {
       font-size: 18px;
@@ -551,6 +567,23 @@
       overflow: hidden;
       border: 1px solid var(--border);
     }
+    /* Task 3: language label badge top-left */
+    .lang-badge {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: rgba(255,255,255,0.6);
+      font-size: 10px;
+      font-family: var(--mono);
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+      z-index: 2;
+      pointer-events: none;
+    }
     .copy-btn {
       position: absolute;
       top: 10px; right: 10px;
@@ -573,7 +606,27 @@
       border-radius: 0 !important;
       font-size: 13.5px !important;
       line-height: 1.7 !important;
+      padding-top: 38px !important; /* make room for lang badge + copy btn */
       /* No max-height cap — full code visible without nested scroll */
+    }
+    /* Task 3: Line numbers */
+    .code-line {
+      display: block;
+      position: relative;
+      padding-left: 42px;
+    }
+    .code-line:hover { background: rgba(255,255,255,0.03); }
+    .line-num {
+      position: absolute;
+      left: 0;
+      width: 34px;
+      text-align: right;
+      padding-right: 8px;
+      color: rgba(255,255,255,0.25);
+      font-size: 12px;
+      user-select: none;
+      pointer-events: none;
+      border-right: 1px solid rgba(255,255,255,0.08);
     }
 
     /* Section visual differentiation — each section type has a distinct identity */
@@ -595,6 +648,45 @@
       font-style: italic;
     }
     .analogy-box strong { font-style: normal; color: var(--highlight); }
+
+    /* ═══ Task 2: INSIGHT BOXES (Common Mistake + Pro Tip) ═══════ */
+    .mistake-box, .pro-tip-box {
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      font-size: 14px;
+      line-height: 1.75;
+      margin-bottom: 16px;
+    }
+    .mistake-box {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.25);
+      border-left: 4px solid #ef4444;
+      color: var(--text);
+    }
+    .pro-tip-box {
+      background: rgba(16,185,129,0.07);
+      border: 1px solid rgba(16,185,129,0.25);
+      border-left: 4px solid #10b981;
+      color: var(--text);
+    }
+    .insight-title {
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+    .mistake-box .insight-title { color: #ef4444; }
+    .pro-tip-box .insight-title { color: #10b981; }
+
+    /* ═══ Task 2: QA difficulty tag ═══════════════════════════════ */
+    .qa-diff-tag {
+      margin-left: auto;
+      flex-shrink: 0;
+      font-size: 10px;
+      padding: 1px 7px;
+    }
+    .qa-q-text { flex: 1; }
 
     /* Interview Q&A */
     .qa-item {
@@ -1106,7 +1198,7 @@
       .search-wrapper { flex: 1; min-width: 0; }
     }
     @media (max-width: 480px) {
-      .topic-header h1 { font-size: 22px; }
+      .topic-header h1 { font-size: 1.4rem; }
       .section h2 { font-size: 16px; }
       /* On very small screens: hide search label text, keep input */
       #theme-toggle .toggle-label { display: none; }
@@ -1117,6 +1209,63 @@
       #topbar #theme-toggle { order: 3; flex-shrink: 0; }
       #topbar #hamburger { order: 0; flex-shrink: 0; }
       #content-area { padding: 16px 12px; }
+    }
+
+    /* ═══════════════════════════════════════════
+       TASK 3: ANIMATIONS & QUIZ POLISH
+    ═══════════════════════════════════════════ */
+
+    /* Slide-in animation between quiz questions */
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(24px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .q-slide-in { animation: slideInRight 0.28s ease forwards; }
+
+    /* Shake animation for wrong answer */
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%       { transform: translateX(-6px); }
+      40%       { transform: translateX(6px); }
+      60%       { transform: translateX(-4px); }
+      80%       { transform: translateX(4px); }
+    }
+    .shake { animation: shakeX 0.5s ease; }
+
+    /* Light-blue hover on quiz options (before answer selected) */
+    .quiz-option:not(:disabled):hover {
+      background: rgba(59,130,246,0.1);
+      border-color: #3b82f6;
+      transform: translateX(3px);
+    }
+
+    /* Confetti burst */
+    @keyframes confettiFall {
+      0%   { transform: translateY(-20px) rotate(0deg);   opacity: 1; }
+      100% { transform: translateY(600px) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: absolute;
+      top: 0;
+      animation: confettiFall linear forwards;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    /* Streak display badge in topbar */
+    #streak-display {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--highlight);
+      background: rgba(233,69,96,0.1);
+      border: 1px solid rgba(233,69,96,0.2);
+      border-radius: 99px;
+      padding: 3px 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
   </style>
 </head>
@@ -1162,6 +1311,8 @@
       <span id="breadcrumb">
         <span class="bc-home" style="cursor:pointer" onclick="navigateHome()">🏠 Home</span>
       </span>
+      <!-- Task 3: streak display badge -->
+      <span id="streak-display" title="Topics visited today"></span>
       <div class="search-wrapper">
         <span class="search-icon">🔍</span>
         <input type="text" id="search-input" placeholder="Search topics..." autocomplete="off" />

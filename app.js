@@ -57,6 +57,55 @@ function shuffle(arr) {
   return a;
 }
 
+/* QUIZ-FIX-START */
+// Shuffles answer options so the correct answer is never always option B.
+// Called once per question at test-start time so renderQuestion and
+// selectAnswer always see the same (already-shuffled) object.
+function shuffleOptions(q) {
+  const opts = [...q.options];
+  const correctText = opts[q.correct]; // remember correct answer text
+  // Fisher-Yates on options
+  for (let i = opts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [opts[i], opts[j]] = [opts[j], opts[i]];
+  }
+  return Object.assign({}, q, {
+    options: opts,
+    correct: opts.indexOf(correctText) // update index to match shuffled position
+  });
+}
+/* QUIZ-FIX-END */
+
+/* ─── Read-time estimator ────────────────────────────────────── */
+function estimateReadTime(topic) {
+  const raw = [
+    topic.summary || '',
+    (topic.explanation || '').replace(/<[^>]+>/g, ''),
+    topic.code || '',
+    (topic.analogy || '').replace(/<[^>]+>/g, '')
+  ].join(' ');
+  const words = raw.trim().split(/\s+/).length;
+  return Math.max(3, Math.round(words / 200));
+}
+
+/* ─── Streak counter ─────────────────────────────────────────── */
+function updateStreak() {
+  const today = new Date().toDateString();
+  const stored = JSON.parse(localStorage.getItem('ds_streak') || '{"date":"","count":0}');
+  if (stored.date === today) { stored.count++; } else { stored.count = 1; }
+  stored.date = today;
+  localStorage.setItem('ds_streak', JSON.stringify(stored));
+  renderStreakBadge(stored);
+}
+function renderStreakBadge(stored) {
+  const today = new Date().toDateString();
+  const el = document.getElementById('streak-display');
+  if (!el) return;
+  const count = stored && stored.date === today ? stored.count : 0;
+  el.style.display = count > 0 ? 'flex' : 'none';
+  el.textContent = '\uD83D\uDD25 ' + count + ' topic' + (count !== 1 ? 's' : '') + ' today';
+}
+
 function getTopicById(id) {
   return TOPICS.find(function(t) { return t.id === id; }) || null;
 }
@@ -88,6 +137,7 @@ function markVisited(topicId) {
   localStorage.setItem('ds_visited', JSON.stringify(Array.from(state.visitedTopics)));
   updateSidebarVisited(topicId);
   updateProgressBar();
+  updateStreak(); // increment daily streak
 }
 
 function getProgress() {
@@ -133,11 +183,13 @@ function buildSidebar() {
     html += '<ul class="topics-list" id="topics-list-' + modId + '" role="list">';
     topics.forEach(function(topic, topicIdx) {
       const isVisited = state.visitedTopics.has(topic.id);
+      const mins = estimateReadTime(topic);
       html += '<li class="topic-item' + (isVisited ? ' visited' : '') + '" ';
       html += 'id="sidebar-topic-' + topic.id + '" ';
       html += 'onclick="navigateTo(' + topic.id + ')">';
       html += '<span class="topic-num">' + (topicIdx + 1) + '</span>';
       html += '<span class="topic-title">' + escapeHtml(topic.title) + '</span>';
+      html += '<span class="time-badge">' + mins + 'm</span>';
       html += '<span class="check">✓</span>';
       html += '</li>';
     });
@@ -302,20 +354,35 @@ function renderTopic(topic) {
   const area = document.getElementById('content-area');
   if (!area) return;
 
-  // Build interview Q&A HTML
+  // Build interview Q&A HTML (with optional difficulty tag)
   let qaHtml = '';
   (topic.interviewQA || []).forEach(function(qa, i) {
+    const diffMap = { Easy: 'badge-easy', Medium: 'badge-medium', Hard: 'badge-hard' };
+    const diffTag = qa.difficulty
+      ? '<span class="difficulty-badge ' + (diffMap[qa.difficulty] || 'badge-easy') + ' qa-diff-tag">' + qa.difficulty + '</span>'
+      : '';
     qaHtml +=
       '<div class="qa-item" id="qa-' + topic.id + '-' + i + '">' +
       '<div class="qa-question" onclick="toggleQA(' + topic.id + ',' + i + ')">' +
       '<span class="qa-q-icon">Q' + (i + 1) + '</span>' +
-      '<span>' + escapeHtml(qa.q) + '</span>' +
+      '<span class="qa-q-text">' + escapeHtml(qa.q) + '</span>' +
+      diffTag +
       '<span class="qa-chevron">▼</span>' +
       '</div>' +
       '<div class="qa-answer">' +
       '<div class="qa-answer-inner">' + (qa.a || '') + '</div>' +
       '</div></div>';
   });
+
+  // Common mistake box (optional per-topic data field)
+  const mistakeHtml = topic.commonMistake
+    ? '<div class="mistake-box"><div class="insight-title">⚠️ Common Mistake</div>' + escapeHtml(topic.commonMistake) + '</div>'
+    : '';
+
+  // Pro tip box (optional per-topic data field)
+  const proTipHtml = topic.proTip
+    ? '<div class="pro-tip-box"><div class="insight-title">💡 Pro Tip</div>' + escapeHtml(topic.proTip) + '</div>'
+    : '';
 
   // Build recap bullets
   let recapHtml = '';
@@ -361,6 +428,7 @@ function renderTopic(topic) {
     '<section class="section" data-type="code">' +
     '<h2>💻 Code Example</h2>' +
     '<div class="code-wrapper">' +
+    '<span class="lang-badge">' + (topic.codeLanguage || 'python').toUpperCase() + '</span>' +
     '<button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>' +
     '<pre><code class="language-' + (topic.codeLanguage || 'python') + '">' + safeCode + '</code></pre>' +
     '</div></section>' +
@@ -375,6 +443,10 @@ function renderTopic(topic) {
     qaHtml +
     '</section>' +
 
+    // Insight boxes after Q&A (if data exists)
+    (mistakeHtml ? '<section class="section">' + mistakeHtml + '</section>' : '') +
+    (proTipHtml  ? '<section class="section">' + proTipHtml  + '</section>' : '') +
+
     '<section class="section" data-type="recap">' +
     '<h2>⚡ Quick Recap</h2>' +
     '<div class="recap-box"><ul>' + recapHtml + '</ul></div>' +
@@ -386,10 +458,27 @@ function renderTopic(topic) {
     '</section>' +
     '</article>';
 
-  // Syntax highlighting
+  // Syntax highlighting + line numbers
   if (typeof hljs !== 'undefined') {
-    try { hljs.highlightAll(); } catch(e) {}
+    try {
+      hljs.highlightAll();
+      addLineNumbers();
+    } catch(e) {}
   }
+}
+
+/* ─── Line numbers post-highlight ───────────────────────────── */
+function addLineNumbers() {
+  document.querySelectorAll('.code-wrapper pre code').forEach(function(block) {
+    if (block.dataset.linesDone) return; // idempotent
+    block.dataset.linesDone = '1';
+    const lines = block.innerHTML.split('\n');
+    // Remove trailing empty line artifact
+    if (lines[lines.length - 1].trim() === '') lines.pop();
+    block.innerHTML = lines.map(function(line, i) {
+      return '<span class="code-line"><span class="line-num">' + (i + 1) + '</span>' + line + '</span>';
+    }).join('\n');
+  });
 }
 
 function toggleQA(topicId, index) {
@@ -632,7 +721,8 @@ function startTest() {
     return;
   }
 
-  state.test.questions = shuffle(pool).slice(0, state.test.count);
+  // Apply shuffleOptions so correct answer position varies each test run
+  state.test.questions = shuffle(pool).slice(0, state.test.count).map(shuffleOptions);
   state.test.currentIndex = 0;
   state.test.answers = [];
   state.test.startTime = Date.now();
@@ -653,6 +743,12 @@ function renderQuestion(index) {
   if (!q) return;
   const total = state.test.questions.length;
 
+  // Slide-in animation: briefly add class then remove to retrigger
+  const qc = document.getElementById('quiz-container');
+  qc.classList.remove('q-slide-in');
+  void qc.offsetWidth; // force reflow
+  qc.classList.add('q-slide-in');
+
   // Progress
   const pct = Math.round(((index) / total) * 100);
   document.getElementById('quiz-progress-fill').style.width = pct + '%';
@@ -660,7 +756,8 @@ function renderQuestion(index) {
 
   // Difficulty badge
   const badge = document.getElementById('quiz-difficulty-badge');
-  badge.innerHTML = '<span class="difficulty-badge badge-' + q.difficulty + '">' + q.difficulty.charAt(0).toUpperCase() + q.difficulty.slice(1) + '</span>';
+  const diff = q.difficulty || 'easy';
+  badge.innerHTML = '<span class="difficulty-badge badge-' + diff + '">' + diff.charAt(0).toUpperCase() + diff.slice(1) + '</span>';
 
   // Question
   document.getElementById('quiz-question-text').textContent = q.question;
@@ -698,12 +795,16 @@ function selectAnswer(chosen) {
     difficulty: q.difficulty
   });
 
-  // Disable all options & highlight
+  // Disable all options & highlight correct/wrong with animation
   const opts = document.querySelectorAll('.quiz-option');
   opts.forEach(function(btn, i) {
     btn.disabled = true;
     if (i === q.correct) btn.classList.add('correct');
-    else if (i === chosen) btn.classList.add('wrong');
+    else if (i === chosen) {
+      btn.classList.add('wrong');
+      btn.classList.add('shake');
+      setTimeout(function() { btn.classList.remove('shake'); }, 600);
+    }
   });
 
   // Feedback
@@ -778,6 +879,31 @@ function showResults() {
     return '<tr><td><span class="difficulty-badge badge-' + d + '">' + d + '</span></td>' +
       '<td>' + b.c + '</td><td>' + b.t + '</td><td>' + rate + '%</td></tr>';
   }).join('');
+
+  // Confetti burst on excellent score
+  if (accuracy >= 80) launchConfetti();
+}
+
+/* ─── Confetti ───────────────────────────────────────────────── */
+function launchConfetti() {
+  const colors = ['#e94560','#0f3460','#10b981','#f59e0b','#3b82f6','#8b5cf6'];
+  const container = document.getElementById('test-modal');
+  if (!container) return;
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.cssText = [
+      'left:' + Math.random() * 100 + '%',
+      'background:' + colors[Math.floor(Math.random() * colors.length)],
+      'animation-delay:' + (Math.random() * 0.8) + 's',
+      'animation-duration:' + (0.8 + Math.random() * 1.2) + 's',
+      'width:' + (6 + Math.random() * 6) + 'px',
+      'height:' + (6 + Math.random() * 6) + 'px',
+      'border-radius:' + (Math.random() > 0.5 ? '50%' : '2px')
+    ].join(';');
+    container.appendChild(p);
+    setTimeout(function(el) { return function() { el.remove(); }; }(p), 2500);
+  }
 }
 
 function reviewWrongAnswers() {
@@ -877,4 +1003,6 @@ document.addEventListener('DOMContentLoaded', function() {
   buildSidebar();
   handleRoute();
   setupEventListeners();
+  // Show streak badge on load
+  renderStreakBadge(JSON.parse(localStorage.getItem('ds_streak') || '{"date":"","count":0}'));
 });

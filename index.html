@@ -93,6 +93,7 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      line-height: 1.8; /* Task 3: increased from browser default */
       transition: background var(--transition), color var(--transition);
       overflow-x: hidden;
     }
@@ -243,6 +244,16 @@
     .topic-item.visited .check { opacity: 1; color: var(--tag-easy); }
     .topic-num { font-size: 10px; color: rgba(255,255,255,0.2); flex-shrink: 0; width: 16px; }
     .topic-title { flex: 1; line-height: 1.3; }
+    /* Task 2: read-time badge */
+    .time-badge {
+      font-size: 9px;
+      color: rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.07);
+      border-radius: 99px;
+      padding: 1px 5px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
 
     /* Bottom test button */
     .sidebar-footer {
@@ -459,11 +470,11 @@
       margin-bottom: 12px;
     }
     .topic-header h1 {
-      font-size: 28px;
-      font-weight: 800;
+      font-size: 2rem; /* Task 3: 28px → 2rem (32px), weight 600 */
+      font-weight: 600;
       color: var(--text);
       letter-spacing: -0.5px;
-      line-height: 1.2;
+      line-height: 1.25;
       margin-bottom: 10px;
     }
     .summary-line {
@@ -476,6 +487,11 @@
     /* Section blocks */
     .section {
       margin-bottom: 40px;
+      /* Task 3: subtle box-shadow on content sections */
+      background: var(--card);
+      border-radius: var(--radius-sm);
+      padding: 20px 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
     }
     .section h2 {
       font-size: 18px;
@@ -551,6 +567,23 @@
       overflow: hidden;
       border: 1px solid var(--border);
     }
+    /* Task 3: language label badge top-left */
+    .lang-badge {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: rgba(255,255,255,0.6);
+      font-size: 10px;
+      font-family: var(--mono);
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+      z-index: 2;
+      pointer-events: none;
+    }
     .copy-btn {
       position: absolute;
       top: 10px; right: 10px;
@@ -573,7 +606,27 @@
       border-radius: 0 !important;
       font-size: 13.5px !important;
       line-height: 1.7 !important;
+      padding-top: 38px !important; /* make room for lang badge + copy btn */
       /* No max-height cap — full code visible without nested scroll */
+    }
+    /* Task 3: Line numbers */
+    .code-line {
+      display: block;
+      position: relative;
+      padding-left: 42px;
+    }
+    .code-line:hover { background: rgba(255,255,255,0.03); }
+    .line-num {
+      position: absolute;
+      left: 0;
+      width: 34px;
+      text-align: right;
+      padding-right: 8px;
+      color: rgba(255,255,255,0.25);
+      font-size: 12px;
+      user-select: none;
+      pointer-events: none;
+      border-right: 1px solid rgba(255,255,255,0.08);
     }
 
     /* Section visual differentiation — each section type has a distinct identity */
@@ -595,6 +648,45 @@
       font-style: italic;
     }
     .analogy-box strong { font-style: normal; color: var(--highlight); }
+
+    /* ═══ Task 2: INSIGHT BOXES (Common Mistake + Pro Tip) ═══════ */
+    .mistake-box, .pro-tip-box {
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      font-size: 14px;
+      line-height: 1.75;
+      margin-bottom: 16px;
+    }
+    .mistake-box {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.25);
+      border-left: 4px solid #ef4444;
+      color: var(--text);
+    }
+    .pro-tip-box {
+      background: rgba(16,185,129,0.07);
+      border: 1px solid rgba(16,185,129,0.25);
+      border-left: 4px solid #10b981;
+      color: var(--text);
+    }
+    .insight-title {
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+    .mistake-box .insight-title { color: #ef4444; }
+    .pro-tip-box .insight-title { color: #10b981; }
+
+    /* ═══ Task 2: QA difficulty tag ═══════════════════════════════ */
+    .qa-diff-tag {
+      margin-left: auto;
+      flex-shrink: 0;
+      font-size: 10px;
+      padding: 1px 7px;
+    }
+    .qa-q-text { flex: 1; }
 
     /* Interview Q&A */
     .qa-item {
@@ -1106,7 +1198,7 @@
       .search-wrapper { flex: 1; min-width: 0; }
     }
     @media (max-width: 480px) {
-      .topic-header h1 { font-size: 22px; }
+      .topic-header h1 { font-size: 1.4rem; }
       .section h2 { font-size: 16px; }
       /* On very small screens: hide search label text, keep input */
       #theme-toggle .toggle-label { display: none; }
@@ -1117,6 +1209,63 @@
       #topbar #theme-toggle { order: 3; flex-shrink: 0; }
       #topbar #hamburger { order: 0; flex-shrink: 0; }
       #content-area { padding: 16px 12px; }
+    }
+
+    /* ═══════════════════════════════════════════
+       TASK 3: ANIMATIONS & QUIZ POLISH
+    ═══════════════════════════════════════════ */
+
+    /* Slide-in animation between quiz questions */
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(24px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .q-slide-in { animation: slideInRight 0.28s ease forwards; }
+
+    /* Shake animation for wrong answer */
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%       { transform: translateX(-6px); }
+      40%       { transform: translateX(6px); }
+      60%       { transform: translateX(-4px); }
+      80%       { transform: translateX(4px); }
+    }
+    .shake { animation: shakeX 0.5s ease; }
+
+    /* Light-blue hover on quiz options (before answer selected) */
+    .quiz-option:not(:disabled):hover {
+      background: rgba(59,130,246,0.1);
+      border-color: #3b82f6;
+      transform: translateX(3px);
+    }
+
+    /* Confetti burst */
+    @keyframes confettiFall {
+      0%   { transform: translateY(-20px) rotate(0deg);   opacity: 1; }
+      100% { transform: translateY(600px) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: absolute;
+      top: 0;
+      animation: confettiFall linear forwards;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    /* Streak display badge in topbar */
+    #streak-display {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--highlight);
+      background: rgba(233,69,96,0.1);
+      border: 1px solid rgba(233,69,96,0.2);
+      border-radius: 99px;
+      padding: 3px 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
   </style>
 </head>
@@ -1162,6 +1311,8 @@
       <span id="breadcrumb">
         <span class="bc-home" style="cursor:pointer" onclick="navigateHome()">🏠 Home</span>
       </span>
+      <!-- Task 3: streak display badge -->
+      <span id="streak-display" title="Topics visited today"></span>
       <div class="search-wrapper">
         <span class="search-icon">🔍</span>
         <input type="text" id="search-input" placeholder="Search topics..." autocomplete="off" />
@@ -4061,6 +4212,55 @@ function shuffle(arr) {
   return a;
 }
 
+/* QUIZ-FIX-START */
+// Shuffles answer options so the correct answer is never always option B.
+// Called once per question at test-start time so renderQuestion and
+// selectAnswer always see the same (already-shuffled) object.
+function shuffleOptions(q) {
+  const opts = [...q.options];
+  const correctText = opts[q.correct]; // remember correct answer text
+  // Fisher-Yates on options
+  for (let i = opts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [opts[i], opts[j]] = [opts[j], opts[i]];
+  }
+  return Object.assign({}, q, {
+    options: opts,
+    correct: opts.indexOf(correctText) // update index to match shuffled position
+  });
+}
+/* QUIZ-FIX-END */
+
+/* ─── Read-time estimator ────────────────────────────────────── */
+function estimateReadTime(topic) {
+  const raw = [
+    topic.summary || '',
+    (topic.explanation || '').replace(/<[^>]+>/g, ''),
+    topic.code || '',
+    (topic.analogy || '').replace(/<[^>]+>/g, '')
+  ].join(' ');
+  const words = raw.trim().split(/\s+/).length;
+  return Math.max(3, Math.round(words / 200));
+}
+
+/* ─── Streak counter ─────────────────────────────────────────── */
+function updateStreak() {
+  const today = new Date().toDateString();
+  const stored = JSON.parse(localStorage.getItem('ds_streak') || '{"date":"","count":0}');
+  if (stored.date === today) { stored.count++; } else { stored.count = 1; }
+  stored.date = today;
+  localStorage.setItem('ds_streak', JSON.stringify(stored));
+  renderStreakBadge(stored);
+}
+function renderStreakBadge(stored) {
+  const today = new Date().toDateString();
+  const el = document.getElementById('streak-display');
+  if (!el) return;
+  const count = stored && stored.date === today ? stored.count : 0;
+  el.style.display = count > 0 ? 'flex' : 'none';
+  el.textContent = '\uD83D\uDD25 ' + count + ' topic' + (count !== 1 ? 's' : '') + ' today';
+}
+
 function getTopicById(id) {
   return TOPICS.find(function(t) { return t.id === id; }) || null;
 }
@@ -4092,6 +4292,7 @@ function markVisited(topicId) {
   localStorage.setItem('ds_visited', JSON.stringify(Array.from(state.visitedTopics)));
   updateSidebarVisited(topicId);
   updateProgressBar();
+  updateStreak(); // increment daily streak
 }
 
 function getProgress() {
@@ -4137,11 +4338,13 @@ function buildSidebar() {
     html += '<ul class="topics-list" id="topics-list-' + modId + '" role="list">';
     topics.forEach(function(topic, topicIdx) {
       const isVisited = state.visitedTopics.has(topic.id);
+      const mins = estimateReadTime(topic);
       html += '<li class="topic-item' + (isVisited ? ' visited' : '') + '" ';
       html += 'id="sidebar-topic-' + topic.id + '" ';
       html += 'onclick="navigateTo(' + topic.id + ')">';
       html += '<span class="topic-num">' + (topicIdx + 1) + '</span>';
       html += '<span class="topic-title">' + escapeHtml(topic.title) + '</span>';
+      html += '<span class="time-badge">' + mins + 'm</span>';
       html += '<span class="check">✓</span>';
       html += '</li>';
     });
@@ -4306,20 +4509,35 @@ function renderTopic(topic) {
   const area = document.getElementById('content-area');
   if (!area) return;
 
-  // Build interview Q&A HTML
+  // Build interview Q&A HTML (with optional difficulty tag)
   let qaHtml = '';
   (topic.interviewQA || []).forEach(function(qa, i) {
+    const diffMap = { Easy: 'badge-easy', Medium: 'badge-medium', Hard: 'badge-hard' };
+    const diffTag = qa.difficulty
+      ? '<span class="difficulty-badge ' + (diffMap[qa.difficulty] || 'badge-easy') + ' qa-diff-tag">' + qa.difficulty + '</span>'
+      : '';
     qaHtml +=
       '<div class="qa-item" id="qa-' + topic.id + '-' + i + '">' +
       '<div class="qa-question" onclick="toggleQA(' + topic.id + ',' + i + ')">' +
       '<span class="qa-q-icon">Q' + (i + 1) + '</span>' +
-      '<span>' + escapeHtml(qa.q) + '</span>' +
+      '<span class="qa-q-text">' + escapeHtml(qa.q) + '</span>' +
+      diffTag +
       '<span class="qa-chevron">▼</span>' +
       '</div>' +
       '<div class="qa-answer">' +
       '<div class="qa-answer-inner">' + (qa.a || '') + '</div>' +
       '</div></div>';
   });
+
+  // Common mistake box (optional per-topic data field)
+  const mistakeHtml = topic.commonMistake
+    ? '<div class="mistake-box"><div class="insight-title">⚠️ Common Mistake</div>' + escapeHtml(topic.commonMistake) + '</div>'
+    : '';
+
+  // Pro tip box (optional per-topic data field)
+  const proTipHtml = topic.proTip
+    ? '<div class="pro-tip-box"><div class="insight-title">💡 Pro Tip</div>' + escapeHtml(topic.proTip) + '</div>'
+    : '';
 
   // Build recap bullets
   let recapHtml = '';
@@ -4365,6 +4583,7 @@ function renderTopic(topic) {
     '<section class="section" data-type="code">' +
     '<h2>💻 Code Example</h2>' +
     '<div class="code-wrapper">' +
+    '<span class="lang-badge">' + (topic.codeLanguage || 'python').toUpperCase() + '</span>' +
     '<button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>' +
     '<pre><code class="language-' + (topic.codeLanguage || 'python') + '">' + safeCode + '</code></pre>' +
     '</div></section>' +
@@ -4379,6 +4598,10 @@ function renderTopic(topic) {
     qaHtml +
     '</section>' +
 
+    // Insight boxes after Q&A (if data exists)
+    (mistakeHtml ? '<section class="section">' + mistakeHtml + '</section>' : '') +
+    (proTipHtml  ? '<section class="section">' + proTipHtml  + '</section>' : '') +
+
     '<section class="section" data-type="recap">' +
     '<h2>⚡ Quick Recap</h2>' +
     '<div class="recap-box"><ul>' + recapHtml + '</ul></div>' +
@@ -4390,10 +4613,27 @@ function renderTopic(topic) {
     '</section>' +
     '</article>';
 
-  // Syntax highlighting
+  // Syntax highlighting + line numbers
   if (typeof hljs !== 'undefined') {
-    try { hljs.highlightAll(); } catch(e) {}
+    try {
+      hljs.highlightAll();
+      addLineNumbers();
+    } catch(e) {}
   }
+}
+
+/* ─── Line numbers post-highlight ───────────────────────────── */
+function addLineNumbers() {
+  document.querySelectorAll('.code-wrapper pre code').forEach(function(block) {
+    if (block.dataset.linesDone) return; // idempotent
+    block.dataset.linesDone = '1';
+    const lines = block.innerHTML.split('\n');
+    // Remove trailing empty line artifact
+    if (lines[lines.length - 1].trim() === '') lines.pop();
+    block.innerHTML = lines.map(function(line, i) {
+      return '<span class="code-line"><span class="line-num">' + (i + 1) + '</span>' + line + '</span>';
+    }).join('\n');
+  });
 }
 
 function toggleQA(topicId, index) {
@@ -4636,7 +4876,8 @@ function startTest() {
     return;
   }
 
-  state.test.questions = shuffle(pool).slice(0, state.test.count);
+  // Apply shuffleOptions so correct answer position varies each test run
+  state.test.questions = shuffle(pool).slice(0, state.test.count).map(shuffleOptions);
   state.test.currentIndex = 0;
   state.test.answers = [];
   state.test.startTime = Date.now();
@@ -4657,6 +4898,12 @@ function renderQuestion(index) {
   if (!q) return;
   const total = state.test.questions.length;
 
+  // Slide-in animation: briefly add class then remove to retrigger
+  const qc = document.getElementById('quiz-container');
+  qc.classList.remove('q-slide-in');
+  void qc.offsetWidth; // force reflow
+  qc.classList.add('q-slide-in');
+
   // Progress
   const pct = Math.round(((index) / total) * 100);
   document.getElementById('quiz-progress-fill').style.width = pct + '%';
@@ -4664,7 +4911,8 @@ function renderQuestion(index) {
 
   // Difficulty badge
   const badge = document.getElementById('quiz-difficulty-badge');
-  badge.innerHTML = '<span class="difficulty-badge badge-' + q.difficulty + '">' + q.difficulty.charAt(0).toUpperCase() + q.difficulty.slice(1) + '</span>';
+  const diff = q.difficulty || 'easy';
+  badge.innerHTML = '<span class="difficulty-badge badge-' + diff + '">' + diff.charAt(0).toUpperCase() + diff.slice(1) + '</span>';
 
   // Question
   document.getElementById('quiz-question-text').textContent = q.question;
@@ -4702,12 +4950,16 @@ function selectAnswer(chosen) {
     difficulty: q.difficulty
   });
 
-  // Disable all options & highlight
+  // Disable all options & highlight correct/wrong with animation
   const opts = document.querySelectorAll('.quiz-option');
   opts.forEach(function(btn, i) {
     btn.disabled = true;
     if (i === q.correct) btn.classList.add('correct');
-    else if (i === chosen) btn.classList.add('wrong');
+    else if (i === chosen) {
+      btn.classList.add('wrong');
+      btn.classList.add('shake');
+      setTimeout(function() { btn.classList.remove('shake'); }, 600);
+    }
   });
 
   // Feedback
@@ -4782,6 +5034,31 @@ function showResults() {
     return '<tr><td><span class="difficulty-badge badge-' + d + '">' + d + '</span></td>' +
       '<td>' + b.c + '</td><td>' + b.t + '</td><td>' + rate + '%</td></tr>';
   }).join('');
+
+  // Confetti burst on excellent score
+  if (accuracy >= 80) launchConfetti();
+}
+
+/* ─── Confetti ───────────────────────────────────────────────── */
+function launchConfetti() {
+  const colors = ['#e94560','#0f3460','#10b981','#f59e0b','#3b82f6','#8b5cf6'];
+  const container = document.getElementById('test-modal');
+  if (!container) return;
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.cssText = [
+      'left:' + Math.random() * 100 + '%',
+      'background:' + colors[Math.floor(Math.random() * colors.length)],
+      'animation-delay:' + (Math.random() * 0.8) + 's',
+      'animation-duration:' + (0.8 + Math.random() * 1.2) + 's',
+      'width:' + (6 + Math.random() * 6) + 'px',
+      'height:' + (6 + Math.random() * 6) + 'px',
+      'border-radius:' + (Math.random() > 0.5 ? '50%' : '2px')
+    ].join(';');
+    container.appendChild(p);
+    setTimeout(function(el) { return function() { el.remove(); }; }(p), 2500);
+  }
 }
 
 function reviewWrongAnswers() {
@@ -4881,6 +5158,8 @@ document.addEventListener('DOMContentLoaded', function() {
   buildSidebar();
   handleRoute();
   setupEventListeners();
+  // Show streak badge on load
+  renderStreakBadge(JSON.parse(localStorage.getItem('ds_streak') || '{"date":"","count":0}'));
 });
 
   </script>
