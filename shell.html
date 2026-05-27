@@ -498,9 +498,10 @@
       border-radius: var(--radius-sm);
       padding: 20px 24px;
       box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      border: 1px solid var(--border); /* Audit Fix: Crisp borders in Dark Mode */
     }
     .section h2 {
-      font-size: 18px;
+      font-size: 22px; /* Audit Fix: Increased from 18px */
       font-weight: 700;
       color: var(--text);
       margin-bottom: 16px;
@@ -647,8 +648,9 @@
     }
     .code-line:hover { background: rgba(255,255,255,0.03); }
     .line-num {
-      position: absolute;
+      position: sticky; /* Audit Fix: sticky so it stays visible */
       left: 0;
+      z-index: 1;
       width: 34px;
       text-align: right;
       padding-right: 8px;
@@ -657,6 +659,8 @@
       user-select: none;
       pointer-events: none;
       border-right: 1px solid rgba(255,255,255,0.08);
+      display: inline-block; /* Need block context for sticky inside a line */
+      background: inherit; /* Blend with background */
     }
 
     /* Section visual differentiation — each section type has a distinct identity */
@@ -716,6 +720,10 @@
       font-size: 10px;
       padding: 1px 7px;
     }
+    /* Audit Fix: distinct colors for difficulty badges */
+    .difficulty-badge.badge-medium { background: #f59e0b; color: #fff; }
+    .difficulty-badge.badge-hard { background: #ef4444; color: #fff; }
+    
     .qa-q-text { flex: 1; }
 
     /* Interview Q&A */
@@ -1229,7 +1237,7 @@
     }
     @media (max-width: 480px) {
       .topic-header h1 { font-size: 1.4rem; }
-      .section h2 { font-size: 16px; }
+      .section h2 { font-size: 18px; } /* Audit Fix adjusted for mobile */
       /* On very small screens: hide search label text, keep input */
       #theme-toggle .toggle-label { display: none; }
       /* Topbar wraps to 2 rows: breadcrumb on top, search below */
@@ -1239,6 +1247,7 @@
       #topbar #theme-toggle { order: 3; flex-shrink: 0; }
       #topbar #hamburger { order: 0; flex-shrink: 0; }
       #content-area { padding: 16px 12px; }
+      #main-content { padding-top: 120px; } /* Audit Fix: mobile topbar overlap */
     }
 
     /* ═══════════════════════════════════════════

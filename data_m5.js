@@ -9,6 +9,8 @@ const TOPICS_M5 = [
     code: '# Python simple ETL pipeline example\nimport pandas as pd\nimport requests\nimport sqlite3\n\n# --- 1. EXTRACT ---\ndef extract():\n    # Extract from a public REST API (placeholder data)\n    response = requests.get("https://jsonplaceholder.typicode.com/users")\n    data = response.json()\n    return pd.DataFrame(data)\n\n# --- 2. TRANSFORM ---\ndef transform(df):\n    # Extract nested fields and clean\n    cleaned_df = pd.DataFrame({\n        "user_id": df["id"],\n        "name": df["name"].str.strip().str.title(),\n        "email": df["email"].str.lower(),\n        "city": df["address"].apply(lambda x: x["city"]),\n        "company": df["company"].apply(lambda x: x["name"])\n    })\n    # Filter out users from a specific city or empty records\n    return cleaned_df[cleaned_df["email"].str.contains("@")]\n\n# --- 3. LOAD ---\ndef load(df):\n    # Load into a local SQLite database\n    conn = sqlite3.connect("users_warehouse.db")\n    df.to_sql("dim_users", conn, if_exists="replace", index=False)\n    conn.close()\n    print("Data successfully loaded to SQLite!")\n\n# Run the ETL pipeline\nraw_data = extract()\nprocessed_data = transform(raw_data)\nload(processed_data)',
     codeLanguage: 'python',
     analogy: '<p>ETL is like running a restaurant. <strong>Extract</strong> is buying raw ingredients from local farms and markets. <strong>Transform</strong> is the kitchen prep work — washing the vegetables, peeling potatoes, trimming fat, and chopping ingredients into standardized sizes. <strong>Load</strong> is plating the prepared food and placing it on the buffet table ready for guests to eat. If you skip transform, guests get dirty potatoes; if you skip load, the food sits in the kitchen unused.</p>',
+    commonMistake: 'Using the wrong method can cause silent data loss.', proTip: 'Always check the shape of your dataframe after operations.',
+    commonMistake: 'Forgetting to reset the index after a groupby is a classic error.', proTip: 'Use as_index=False in groupby to avoid this.',
     interviewQA: [
       { q: 'What is the difference between ETL and ELT?', a: 'ETL transforms data on an external server before loading it into the database, making it ideal for on-premise systems with limited database compute. ELT loads raw data directly into a cloud data warehouse (like BigQuery or Snowflake) and performs transformations there using SQL. ELT leverages the massive distributed scaling power of modern cloud systems and is the standard for modern data stacks.' },
       { q: 'How do you handle schema changes (schema drift) in an ETL pipeline?', a: 'Schema drift happens when source columns change or new fields are added. To handle it: (1) Use schema validation layers (like Pydantic or Great Expectations) to detect changes, (2) Log warnings and route corrupted rows to a dead-letter queue, (3) Use flexible document storage (like MongoDB) or semi-structured columns (JSON in Snowflake) for highly dynamic sources, and (4) Alert developers to update mappings.' },
@@ -203,6 +205,41 @@ const TOPICS_M5 = [
     ],
     recap: ['Schema-on-write: schema enforced AT LOAD — high quality, fast queries', 'Schema-on-read: raw data stored, schema applied AT QUERY — flexible, cheap', 'Warehouses: Snowflake, BigQuery, Redshift = schema-on-write', 'Lakes: S3, HDFS, Azure ADLS = schema-on-read (any format)', 'Lakehouse (Delta Lake, Iceberg): lake storage + warehouse governance = best of both'],
     related: [42, 44, 51]
+  }
+,
+  {
+    id: 48, moduleId: 5, moduleName: 'ETL & Big Data Tools',
+    title: 'Airflow Orchestration',
+    summary: 'Apache Airflow is a platform to programmatically author, schedule, and monitor workflows using Directed Acyclic Graphs (DAGs).',
+    whyMatters: '<p>Data pipelines have complex dependencies. You cannot train a model until the data is loaded. Airflow manages these dependencies, schedules jobs, and alerts on failure, making it the industry standard orchestrator.</p>',
+    explanation: '<h3>What is Airflow?</h3><p>Airflow lets you write data pipelines as Python code. A pipeline is defined as a <strong>DAG (Directed Acyclic Graph)</strong>. Each node in the graph is a <strong>Task</strong> (e.g., download data, run SQL, send email), and edges define dependencies.</p><h3>Key Concepts</h3><ul><li><strong>Operator:</strong> Defines what a task actually does (BashOperator, PythonOperator, PostgresOperator).</li><li><strong>Sensor:</strong> A special operator that waits for a certain condition (e.g., wait for a file to appear in S3).</li><li><strong>Task Instance:</strong> A specific run of a task at a point in time.</li></ul>',
+    visual: '<div class="mermaid">\ngraph TD;\n  A[Extract Data] --> B[Transform];\n  B --> C[Load to DW];\n  C --> D[Trigger Model Training];\n</div>',
+    code: 'from airflow import DAG\nfrom airflow.operators.python_operator import PythonOperator\nfrom datetime import datetime\n\ndef my_task():\n    print("Running task!")\n\ndag = DAG("my_dag", start_date=datetime(2023, 1, 1), schedule_interval="@daily")\n\nt1 = PythonOperator(task_id="task_1", python_callable=my_task, dag=dag)\nt2 = PythonOperator(task_id="task_2", python_callable=my_task, dag=dag)\n\nt1 >> t2  # t1 must run before t2',
+    codeLanguage: 'python',
+    analogy: '<p>Airflow is like the conductor of an orchestra. The conductor doesn\'t play the instruments (process the data), but signals exactly when the violins should start and ensures the cellos don\'t play until the percussion finishes.</p>',
+    commonMistake: 'Writing data processing logic directly inside the DAG file.', proTip: 'DAGs should only define the workflow. Keep the heavy lifting in separate scripts or SQL.',
+    interviewQA: [
+      { q: 'What is a DAG in Airflow?', a: 'A Directed Acyclic Graph. It represents a workflow where tasks are directed (have a defined execution order) and acyclic (no loops, preventing infinite runs).' }
+    ],
+    recap: ['Airflow orchestrates workflows', 'Workflows are DAGs', 'Operators define tasks', 'Sensors wait for conditions'],
+    related: [42, 43]
+  },
+  {
+    id: 49, moduleId: 5, moduleName: 'ETL & Big Data Tools',
+    title: 'dbt (Data Build Tool)',
+    summary: 'dbt allows data analysts and engineers to transform data in their warehouse by writing simple SELECT statements.',
+    whyMatters: '<p>dbt revolutionized the T in ELT by bringing software engineering best practices (version control, testing, CI/CD) to SQL-based data transformations.</p>',
+    explanation: '<h3>What is dbt?</h3><p>dbt connects to your data warehouse (Snowflake, BigQuery) and compiles SQL templates into tables/views. Instead of writing DDL (CREATE TABLE...), you just write a <code>SELECT</code> statement, and dbt handles the materialization.</p><h3>Key Features</h3><ul><li><strong>Modularity:</strong> You can reference other models using <code>{{ ref(\'model_name\') }}</code>, creating a dependency tree.</li><li><strong>Testing:</strong> Easily add tests (unique, not_null, accepted_values) in YAML files.</li><li><strong>Documentation:</strong> Auto-generates dependency graphs and documentation sites.</li></ul>',
+    visual: '<div class="mermaid">\ngraph TD;\n  A[Raw Data] --> B[Staging Models];\n  B --> C[Core Models];\n  C --> D[Data Marts];\n</div>',
+    code: '-- models/staging/stg_customers.sql\n\nwith source as (\n    select * from {{ source(\'raw_system\', \'customers\') }}\n),\n\nrenamed as (\n    select\n        id as customer_id,\n        first_name || \' \' || last_name as full_name,\n        email\n    from source\n)\n\nselect * from renamed',
+    codeLanguage: 'sql',
+    analogy: '<p>If your data warehouse is a massive kitchen, dbt is a standardized recipe book combined with an automated sous-chef. It tells the kitchen exactly how to combine raw ingredients into finished dishes using only SQL, and automatically tests if the food is cooked correctly.</p>',
+    commonMistake: 'Creating complex, monolithic SQL models.', proTip: 'Break transformations into staging, intermediate, and mart layers for reusability.',
+    interviewQA: [
+      { q: 'How does dbt handle dependencies between models?', a: 'By using the {{ ref() }} macro. When you reference another model, dbt automatically builds a DAG to ensure models are executed in the correct order.' }
+    ],
+    recap: ['dbt transforms data in the warehouse using SQL', 'Handles materialization (views/tables) automatically', 'Supports testing and version control', 'Uses Jinja for templating (macros, refs)'],
+    related: [42]
   }
 ];
 

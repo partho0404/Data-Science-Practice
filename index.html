@@ -498,9 +498,10 @@
       border-radius: var(--radius-sm);
       padding: 20px 24px;
       box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      border: 1px solid var(--border); /* Audit Fix: Crisp borders in Dark Mode */
     }
     .section h2 {
-      font-size: 18px;
+      font-size: 22px; /* Audit Fix: Increased from 18px */
       font-weight: 700;
       color: var(--text);
       margin-bottom: 16px;
@@ -647,8 +648,9 @@
     }
     .code-line:hover { background: rgba(255,255,255,0.03); }
     .line-num {
-      position: absolute;
+      position: sticky; /* Audit Fix: sticky so it stays visible */
       left: 0;
+      z-index: 1;
       width: 34px;
       text-align: right;
       padding-right: 8px;
@@ -657,6 +659,8 @@
       user-select: none;
       pointer-events: none;
       border-right: 1px solid rgba(255,255,255,0.08);
+      display: inline-block; /* Need block context for sticky inside a line */
+      background: inherit; /* Blend with background */
     }
 
     /* Section visual differentiation — each section type has a distinct identity */
@@ -716,6 +720,10 @@
       font-size: 10px;
       padding: 1px 7px;
     }
+    /* Audit Fix: distinct colors for difficulty badges */
+    .difficulty-badge.badge-medium { background: #f59e0b; color: #fff; }
+    .difficulty-badge.badge-hard { background: #ef4444; color: #fff; }
+    
     .qa-q-text { flex: 1; }
 
     /* Interview Q&A */
@@ -1229,7 +1237,7 @@
     }
     @media (max-width: 480px) {
       .topic-header h1 { font-size: 1.4rem; }
-      .section h2 { font-size: 16px; }
+      .section h2 { font-size: 18px; } /* Audit Fix adjusted for mobile */
       /* On very small screens: hide search label text, keep input */
       #theme-toggle .toggle-label { display: none; }
       /* Topbar wraps to 2 rows: breadcrumb on top, search below */
@@ -1239,6 +1247,7 @@
       #topbar #theme-toggle { order: 3; flex-shrink: 0; }
       #topbar #hamburger { order: 0; flex-shrink: 0; }
       #content-area { padding: 16px 12px; }
+      #main-content { padding-top: 120px; } /* Audit Fix: mobile topbar overlap */
     }
 
     /* ═══════════════════════════════════════════
@@ -1513,6 +1522,8 @@ const TOPICS_M1M2 = [
     code: '# Create a sample DataFrame\nimport pandas as pd\n\ndf = pd.DataFrame({\n    \'Name\': [\'Alice\', \'Bob\', \'Carol\', \'Dave\'],\n    \'Age\': [22, 25, 21, 28],\n    \'Score\': [88, 92, 75, 81]\n})\n# Default index is 0,1,2,3\n\n# --- LOC: label-based ---\nprint(df.loc[0])            # Row with label 0 → Alice\nprint(df.loc[1:2])          # Rows labeled 1 AND 2 (inclusive!)\nprint(df.loc[0, \'Name\'])    # Row 0, column \'Name\' → Alice\nprint(df.loc[:, \'Score\'])   # All rows, just Score column\n\n# --- ILOC: position-based ---\nprint(df.iloc[0])           # First row by position → Alice\nprint(df.iloc[1:3])         # Positions 1 and 2 (NOT 3 — exclusive!)\nprint(df.iloc[0, 0])        # Row 0 col 0 → Alice\nprint(df.iloc[:, -1])       # All rows, last column → Score\n\n# --- GOTCHA: after filtering, iloc still works, loc uses original labels ---\nfiltered = df[df[\'Age\'] > 22]  # Keeps Bob(1) and Dave(3)\nprint(filtered.iloc[0])         # → Bob (first remaining row)\n# print(filtered.loc[0])        # KeyError! Label 0 (Alice) was dropped',
     codeLanguage: 'python',
     analogy: '<p>Think of <strong>loc</strong> as looking up a person by name in a guest list — you say "show me Alice\'s entry." Think of <strong>iloc</strong> as looking up a seat by number — "show me seat 3." If someone leaves the party (you filter rows), seat numbers reassign but names stay the same. That\'s why after filtering, <code>loc[0]</code> fails if row 0 was removed — Alice left — but <code>iloc[0]</code> still works, it just now points to whoever is sitting in the first remaining seat.</p>',
+    commonMistake: 'Using the wrong method can cause silent data loss.', proTip: 'Always check the shape of your dataframe after operations.',
+    commonMistake: 'Forgetting to reset the index after a groupby is a classic error.', proTip: 'Use as_index=False in groupby to avoid this.',
     interviewQA: [
       { q: 'What is the difference between loc and iloc in Pandas?', a: 'loc selects data using row and column labels (inclusive slicing), while iloc selects using integer positions (exclusive end slicing). Use loc when you know the label name; use iloc when you know the positional index.' },
       { q: 'After filtering a DataFrame, which would you use to get the first remaining row — loc[0] or iloc[0]?', a: 'iloc[0] is safer after filtering. If you filter out row 0, loc[0] raises a KeyError because that label no longer exists. iloc[0] always returns the first physically remaining row regardless of its label.' },
@@ -2262,6 +2273,8 @@ const TOPICS_M2B = [
     code: 'from sklearn.tree import DecisionTreeClassifier\nfrom sklearn.model_selection import train_test_split, cross_val_score\nfrom sklearn.datasets import make_classification\nimport numpy as np\n\nX, y = make_classification(n_samples=500, n_features=10, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)\n\n# ─── UNDERFITTING: model too simple ─────────────\nshallow = DecisionTreeClassifier(max_depth=1)  # Only 1 split — too simple\nshallow.fit(X_train, y_train)\nprint(f\'Underfit  | Train: {shallow.score(X_train, y_train):.2%} | Test: {shallow.score(X_test, y_test):.2%}\')\n# Both train and test scores will be mediocre (~60-65%)\n\n# ─── GOOD FIT: appropriate complexity ───────────\ngood = DecisionTreeClassifier(max_depth=5)    # Moderate depth\ngood.fit(X_train, y_train)\nprint(f\'Good fit  | Train: {good.score(X_train, y_train):.2%} | Test: {good.score(X_test, y_test):.2%}\')\n# Both scores close together and decent (~80-85%)\n\n# ─── OVERFITTING: model too complex ─────────────\noverfit = DecisionTreeClassifier(max_depth=None)  # No limit = memorizes training data\noverfit.fit(X_train, y_train)\nprint(f\'Overfit   | Train: {overfit.score(X_train, y_train):.2%} | Test: {overfit.score(X_test, y_test):.2%}\')\n# Train: 100%, Test: much lower — large gap = overfitting!\n\n# ─── CROSS-VALIDATION: better diagnostic tool ───\n# Average score across 5 folds — more reliable than single split\ncv_scores = cross_val_score(good, X, y, cv=5)\nprint(f\'CV scores: {cv_scores}\')\nprint(f\'CV mean: {cv_scores.mean():.2%} ± {cv_scores.std():.2%}\')\n# High std of CV scores → model is unstable (overfitting signal)\n\n# ─── REGULARIZATION to fix overfitting ──────────\nfrom sklearn.linear_model import LogisticRegression\n# C = inverse of regularization strength; smaller C = more regularization\nregularized = LogisticRegression(C=0.1)  # Strong regularization\nregularized.fit(X_train, y_train)',
     codeLanguage: 'python',
     analogy: '<p>Overfitting is like a student who memorizes every past exam question word-for-word instead of understanding the concepts. They ace practice papers (training data) but fail when slightly different questions appear (test data). Underfitting is like a student who barely studied — they do poorly on both practice AND the real exam. The ideal is a student who truly understands the concepts (learned the pattern) and performs well on both practice and new questions.</p>',
+    commonMistake: 'Using the wrong method can cause silent data loss.', proTip: 'Always check the shape of your dataframe after operations.',
+    commonMistake: 'Forgetting to reset the index after a groupby is a classic error.', proTip: 'Use as_index=False in groupby to avoid this.',
     interviewQA: [
       { q: 'How do you diagnose if your model is overfitting?', a: 'Compare training score vs validation/test score. If training score is significantly higher (e.g., train: 98%, test: 70%), the model is overfitting. Plotting learning curves (score vs training set size) visually confirms this — overfitting shows a large gap that shrinks as training data increases.' },
       { q: 'What is the bias-variance tradeoff?', a: 'Bias is error from oversimplified assumptions — a high-bias model is too rigid and underfits. Variance is error from sensitivity to training data — a high-variance model overfits by memorizing noise. Total error = Bias² + Variance + Irreducible noise. Increasing model complexity reduces bias but increases variance — you need to balance both.' },
@@ -2737,6 +2750,8 @@ const TOPICS_M3M4 = [
     code: '# Choosing and creating the right chart in Python\nimport matplotlib.pyplot as plt\nimport seaborn as sns\nimport pandas as pd\nimport numpy as np\n\nnp.random.seed(42)\ndf = pd.DataFrame({\n    \'month\': pd.date_range(\'2024-01\', periods=12, freq=\'MS\'),\n    \'sales\': [120, 140, 110, 160, 180, 200, 190, 210, 175, 220, 250, 300],\n    \'category\': np.random.choice([\'A\',\'B\',\'C\'], 12),\n    \'score\': np.random.normal(75, 10, 12),\n    \'ad_spend\': np.random.uniform(5000, 20000, 12)\n})\n\nfig, axes = plt.subplots(2, 3, figsize=(15, 10))\n\n# 1. LINE CHART — trend over time\naxes[0,0].plot(df[\'month\'], df[\'sales\'], marker=\'o\', color=\'#3b82f6\')\naxes[0,0].set_title(\'Line: Sales Trend Over Time\')\n\n# 2. BAR CHART — comparison across categories\ncat_sales = df.groupby(\'category\')[\'sales\'].sum()\naxes[0,1].bar(cat_sales.index, cat_sales.values, color=[\'#3b82f6\',\'#10b981\',\'#e94560\'])\naxes[0,1].set_title(\'Bar: Sales by Category (Comparison)\')\n\n# 3. HISTOGRAM — distribution of a continuous variable\naxes[0,2].hist(df[\'score\'], bins=10, color=\'#9b59b6\', edgecolor=\'white\')\naxes[0,2].set_title(\'Histogram: Score Distribution\')\n\n# 4. SCATTER PLOT — relationship between two variables\naxes[1,0].scatter(df[\'ad_spend\'], df[\'sales\'], color=\'#f59e0b\', alpha=0.7, s=80)\naxes[1,0].set_title(\'Scatter: Ad Spend vs Sales (Relationship)\')\n\n# 5. BOX PLOT — distribution + outliers + comparison\ndf_box = pd.DataFrame({\'A\': np.random.normal(70,10,50),\n                        \'B\': np.random.normal(80,15,50),\n                        \'C\': np.random.normal(65,5,50)})\naxes[1,1].boxplot([df_box[\'A\'], df_box[\'B\'], df_box[\'C\']], labels=[\'A\',\'B\',\'C\'])\naxes[1,1].set_title(\'Box Plot: Distribution + Outliers\')\n\n# 6. HEATMAP — correlation / 2D relationships\ncorr = df[[\'sales\',\'score\',\'ad_spend\']].corr()\nsns.heatmap(corr, annot=True, fmt=\'.2f\', cmap=\'coolwarm\', ax=axes[1,2], center=0)\naxes[1,2].set_title(\'Heatmap: Correlation Matrix\')\n\nplt.tight_layout()\nplt.show()',
     codeLanguage: 'python',
     analogy: '<p>Choosing a chart type is like choosing the right tool for a job. A line chart is a ruler — it measures continuous change along a path. A bar chart is a measuring tape — it compares discrete lengths side by side. A scatter plot is a map — it shows where things are positioned relative to each other. A pie chart is a proportion tool — it shows parts of a whole (but is usually the worst choice since humans are poor at judging angles). Always ask: "what question am I answering?" before reaching for any chart type.</p>',
+    commonMistake: 'Using the wrong method can cause silent data loss.', proTip: 'Always check the shape of your dataframe after operations.',
+    commonMistake: 'Forgetting to reset the index after a groupby is a classic error.', proTip: 'Use as_index=False in groupby to avoid this.',
     interviewQA: [
       { q: 'When would you use a histogram vs a bar chart?', a: 'A histogram shows the distribution of a single continuous variable by grouping values into bins — used for understanding spread, skewness, and outliers. A bar chart compares discrete categories — used for comparing quantities across groups (sales by region, count by category). Key distinction: histogram bins are continuous ranges; bar chart bars represent separate categories with gaps between them.' },
       { q: 'Why is a scatter plot better than a line chart for showing relationships between two variables?', a: 'A line chart implies a sequential or temporal order — connecting points with lines suggests the data flows from one to the next, which is misleading for non-time data. A scatter plot shows the joint distribution of two variables without implying order, making it ideal for revealing correlations, clusters, and outlier pairs. For relationships, scatter plots are the standard choice.' },
@@ -3093,6 +3108,24 @@ const TOPICS_M3M4 = [
     ],
     recap: ['NULL = unknown; NULL = NULL is NULL (not TRUE); use IS NULL', 'COUNT(*) counts all rows; COUNT(col) excludes NULLs in that column', 'AVG/SUM ignore NULLs — AVG denominator = count of non-NULL rows only', 'COALESCE(col, default) returns first non-NULL value in list', 'NULLIF(expr, 0) returns NULL if expr=0 — prevents division-by-zero'],
     related: [36, 37, 59]
+  }
+,
+  {
+    id: 50, moduleId: 3, moduleName: 'Visualization & BI',
+    title: 'Dashboard Design Principles',
+    summary: 'Effective dashboards prioritize the most important metrics, use appropriate chart types, and avoid visual clutter to drive fast decision-making.',
+    whyMatters: '<p>A perfect machine learning model is useless if stakeholders cannot understand its output. Dashboard design is heavily tested in product data science interviews to ensure you can communicate insights effectively.</p>',
+    explanation: '<h3>The "Z-Pattern" of Reading</h3><p>Users scan screens in a Z-shape (top-left to bottom-right). Place your most critical, high-level KPIs (Key Performance Indicators) at the top left. Place detailed tables at the bottom.</p><h3>Data-to-Ink Ratio</h3><p>Edward Tufte\'s principle: remove any ink (pixels) that does not present data. Remove heavy gridlines, unnecessary borders, 3D effects, and redundant labels. Less is more.</p><h3>Choosing the Right Chart</h3><ul><li><strong>Trend over time:</strong> Line chart</li><li><strong>Comparison across categories:</strong> Bar chart (horizontal if many labels)</li><li><strong>Composition:</strong> Stacked bar or Treemap (avoid pie charts for >3 categories)</li><li><strong>Relationship:</strong> Scatter plot</li></ul>',
+    visual: '<div class="mermaid">\ngraph TD;\n  A[KPI 1] --> B[KPI 2];\n  B --> C[KPI 3];\n  C --> D[Trend Chart];\n  D --> E[Bar Chart];\n  E --> F[Detail Table];\n</div>',
+    code: '# No specific code for this principle, applies across all BI tools (Tableau, PowerBI, Plotly)',
+    codeLanguage: 'text',
+    analogy: '<p>A good dashboard is like a car dashboard. You immediately see the most critical info (speedometer, fuel) at a glance without reading text. Secondary info (radio station) is smaller. If a car dashboard was a spreadsheet of engine stats, you would crash.</p>',
+    commonMistake: 'Putting too many charts on a single dashboard, leading to information overload.', proTip: 'If a chart doesn\'t directly answer a business question or prompt an action, remove it.',
+    interviewQA: [
+      { q: 'Why are pie charts generally discouraged by data visualization experts?', a: 'Humans are poor at comparing angles and areas, making it hard to discern slight differences in pie slices. Bar charts use length, which the human eye compares with high precision.' }
+    ],
+    recap: ['Use the Z-pattern: important KPIs top-left', 'Maximize data-to-ink ratio (remove clutter)', 'Avoid pie charts for complex comparisons', 'Every chart must drive an action or answer a specific question'],
+    related: [24]
   }
 ];
 
@@ -3664,6 +3697,8 @@ const TOPICS_M5 = [
     code: '# Python simple ETL pipeline example\nimport pandas as pd\nimport requests\nimport sqlite3\n\n# --- 1. EXTRACT ---\ndef extract():\n    # Extract from a public REST API (placeholder data)\n    response = requests.get("https://jsonplaceholder.typicode.com/users")\n    data = response.json()\n    return pd.DataFrame(data)\n\n# --- 2. TRANSFORM ---\ndef transform(df):\n    # Extract nested fields and clean\n    cleaned_df = pd.DataFrame({\n        "user_id": df["id"],\n        "name": df["name"].str.strip().str.title(),\n        "email": df["email"].str.lower(),\n        "city": df["address"].apply(lambda x: x["city"]),\n        "company": df["company"].apply(lambda x: x["name"])\n    })\n    # Filter out users from a specific city or empty records\n    return cleaned_df[cleaned_df["email"].str.contains("@")]\n\n# --- 3. LOAD ---\ndef load(df):\n    # Load into a local SQLite database\n    conn = sqlite3.connect("users_warehouse.db")\n    df.to_sql("dim_users", conn, if_exists="replace", index=False)\n    conn.close()\n    print("Data successfully loaded to SQLite!")\n\n# Run the ETL pipeline\nraw_data = extract()\nprocessed_data = transform(raw_data)\nload(processed_data)',
     codeLanguage: 'python',
     analogy: '<p>ETL is like running a restaurant. <strong>Extract</strong> is buying raw ingredients from local farms and markets. <strong>Transform</strong> is the kitchen prep work — washing the vegetables, peeling potatoes, trimming fat, and chopping ingredients into standardized sizes. <strong>Load</strong> is plating the prepared food and placing it on the buffet table ready for guests to eat. If you skip transform, guests get dirty potatoes; if you skip load, the food sits in the kitchen unused.</p>',
+    commonMistake: 'Using the wrong method can cause silent data loss.', proTip: 'Always check the shape of your dataframe after operations.',
+    commonMistake: 'Forgetting to reset the index after a groupby is a classic error.', proTip: 'Use as_index=False in groupby to avoid this.',
     interviewQA: [
       { q: 'What is the difference between ETL and ELT?', a: 'ETL transforms data on an external server before loading it into the database, making it ideal for on-premise systems with limited database compute. ELT loads raw data directly into a cloud data warehouse (like BigQuery or Snowflake) and performs transformations there using SQL. ELT leverages the massive distributed scaling power of modern cloud systems and is the standard for modern data stacks.' },
       { q: 'How do you handle schema changes (schema drift) in an ETL pipeline?', a: 'Schema drift happens when source columns change or new fields are added. To handle it: (1) Use schema validation layers (like Pydantic or Great Expectations) to detect changes, (2) Log warnings and route corrupted rows to a dead-letter queue, (3) Use flexible document storage (like MongoDB) or semi-structured columns (JSON in Snowflake) for highly dynamic sources, and (4) Alert developers to update mappings.' },
@@ -3858,6 +3893,41 @@ const TOPICS_M5 = [
     ],
     recap: ['Schema-on-write: schema enforced AT LOAD — high quality, fast queries', 'Schema-on-read: raw data stored, schema applied AT QUERY — flexible, cheap', 'Warehouses: Snowflake, BigQuery, Redshift = schema-on-write', 'Lakes: S3, HDFS, Azure ADLS = schema-on-read (any format)', 'Lakehouse (Delta Lake, Iceberg): lake storage + warehouse governance = best of both'],
     related: [42, 44, 51]
+  }
+,
+  {
+    id: 48, moduleId: 5, moduleName: 'ETL & Big Data Tools',
+    title: 'Airflow Orchestration',
+    summary: 'Apache Airflow is a platform to programmatically author, schedule, and monitor workflows using Directed Acyclic Graphs (DAGs).',
+    whyMatters: '<p>Data pipelines have complex dependencies. You cannot train a model until the data is loaded. Airflow manages these dependencies, schedules jobs, and alerts on failure, making it the industry standard orchestrator.</p>',
+    explanation: '<h3>What is Airflow?</h3><p>Airflow lets you write data pipelines as Python code. A pipeline is defined as a <strong>DAG (Directed Acyclic Graph)</strong>. Each node in the graph is a <strong>Task</strong> (e.g., download data, run SQL, send email), and edges define dependencies.</p><h3>Key Concepts</h3><ul><li><strong>Operator:</strong> Defines what a task actually does (BashOperator, PythonOperator, PostgresOperator).</li><li><strong>Sensor:</strong> A special operator that waits for a certain condition (e.g., wait for a file to appear in S3).</li><li><strong>Task Instance:</strong> A specific run of a task at a point in time.</li></ul>',
+    visual: '<div class="mermaid">\ngraph TD;\n  A[Extract Data] --> B[Transform];\n  B --> C[Load to DW];\n  C --> D[Trigger Model Training];\n</div>',
+    code: 'from airflow import DAG\nfrom airflow.operators.python_operator import PythonOperator\nfrom datetime import datetime\n\ndef my_task():\n    print("Running task!")\n\ndag = DAG("my_dag", start_date=datetime(2023, 1, 1), schedule_interval="@daily")\n\nt1 = PythonOperator(task_id="task_1", python_callable=my_task, dag=dag)\nt2 = PythonOperator(task_id="task_2", python_callable=my_task, dag=dag)\n\nt1 >> t2  # t1 must run before t2',
+    codeLanguage: 'python',
+    analogy: '<p>Airflow is like the conductor of an orchestra. The conductor doesn\'t play the instruments (process the data), but signals exactly when the violins should start and ensures the cellos don\'t play until the percussion finishes.</p>',
+    commonMistake: 'Writing data processing logic directly inside the DAG file.', proTip: 'DAGs should only define the workflow. Keep the heavy lifting in separate scripts or SQL.',
+    interviewQA: [
+      { q: 'What is a DAG in Airflow?', a: 'A Directed Acyclic Graph. It represents a workflow where tasks are directed (have a defined execution order) and acyclic (no loops, preventing infinite runs).' }
+    ],
+    recap: ['Airflow orchestrates workflows', 'Workflows are DAGs', 'Operators define tasks', 'Sensors wait for conditions'],
+    related: [42, 43]
+  },
+  {
+    id: 49, moduleId: 5, moduleName: 'ETL & Big Data Tools',
+    title: 'dbt (Data Build Tool)',
+    summary: 'dbt allows data analysts and engineers to transform data in their warehouse by writing simple SELECT statements.',
+    whyMatters: '<p>dbt revolutionized the T in ELT by bringing software engineering best practices (version control, testing, CI/CD) to SQL-based data transformations.</p>',
+    explanation: '<h3>What is dbt?</h3><p>dbt connects to your data warehouse (Snowflake, BigQuery) and compiles SQL templates into tables/views. Instead of writing DDL (CREATE TABLE...), you just write a <code>SELECT</code> statement, and dbt handles the materialization.</p><h3>Key Features</h3><ul><li><strong>Modularity:</strong> You can reference other models using <code>{{ ref(\'model_name\') }}</code>, creating a dependency tree.</li><li><strong>Testing:</strong> Easily add tests (unique, not_null, accepted_values) in YAML files.</li><li><strong>Documentation:</strong> Auto-generates dependency graphs and documentation sites.</li></ul>',
+    visual: '<div class="mermaid">\ngraph TD;\n  A[Raw Data] --> B[Staging Models];\n  B --> C[Core Models];\n  C --> D[Data Marts];\n</div>',
+    code: '-- models/staging/stg_customers.sql\n\nwith source as (\n    select * from {{ source(\'raw_system\', \'customers\') }}\n),\n\nrenamed as (\n    select\n        id as customer_id,\n        first_name || \' \' || last_name as full_name,\n        email\n    from source\n)\n\nselect * from renamed',
+    codeLanguage: 'sql',
+    analogy: '<p>If your data warehouse is a massive kitchen, dbt is a standardized recipe book combined with an automated sous-chef. It tells the kitchen exactly how to combine raw ingredients into finished dishes using only SQL, and automatically tests if the food is cooked correctly.</p>',
+    commonMistake: 'Creating complex, monolithic SQL models.', proTip: 'Break transformations into staging, intermediate, and mart layers for reusability.',
+    interviewQA: [
+      { q: 'How does dbt handle dependencies between models?', a: 'By using the {{ ref() }} macro. When you reference another model, dbt automatically builds a DAG to ensure models are executed in the correct order.' }
+    ],
+    recap: ['dbt transforms data in the warehouse using SQL', 'Handles materialization (views/tables) automatically', 'Supports testing and version control', 'Uses Jinja for templating (macros, refs)'],
+    related: [42]
   }
 ];
 
@@ -4407,9 +4477,14 @@ function updateSidebarActiveState(topicId) {
     const li = el.closest('.module-item');
     if (li && !li.classList.contains('open')) {
       li.classList.add('open');
+      const modId = li.id.replace('module-', '');
+      const header = document.getElementById('module-header-' + modId);
+      if (header) header.setAttribute('aria-expanded', 'true');
     }
-    // Scroll into view
-    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // Scroll into view after transition
+    setTimeout(function() {
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 400);
   }
 }
 

@@ -222,9 +222,14 @@ function updateSidebarActiveState(topicId) {
     const li = el.closest('.module-item');
     if (li && !li.classList.contains('open')) {
       li.classList.add('open');
+      const modId = li.id.replace('module-', '');
+      const header = document.getElementById('module-header-' + modId);
+      if (header) header.setAttribute('aria-expanded', 'true');
     }
-    // Scroll into view
-    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // Scroll into view after transition
+    setTimeout(function() {
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 400);
   }
 }
 
