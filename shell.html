@@ -107,17 +107,18 @@
     /* ═══════════════════════════════════════════
        SIDEBAR
     ═══════════════════════════════════════════ */
+    /* BUG2-FIX */
     #sidebar {
       position: fixed;
-      top: 0; left: 0;
+      top: 60px; left: 0;
       width: var(--sidebar-w);
-      height: 100vh;
+      height: calc(100vh - 60px);
       background: var(--sidebar-bg);
       display: flex;
       flex-direction: column;
-      z-index: 100;
+      z-index: 999;
       transition: transform var(--transition);
-      overflow: hidden;
+      overflow-y: auto;
     }
     #sidebar.collapsed { transform: translateX(calc(-1 * var(--sidebar-w))); }
 
@@ -286,8 +287,10 @@
     /* ═══════════════════════════════════════════
        MAIN LAYOUT
     ═══════════════════════════════════════════ */
+    /* BUG2-FIX */
     #main-content {
-      margin-left: var(--sidebar-w);
+      margin-left: 240px;
+      padding-top: 60px;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -301,11 +304,14 @@
     /* ═══════════════════════════════════════════
        TOP NAVBAR
     ═══════════════════════════════════════════ */
+    /* BUG2-FIX */
     #topbar {
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 50;
-      height: var(--topbar-h);
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      height: 60px;
       background: var(--glass);
       backdrop-filter: blur(20px) saturate(1.8);
       -webkit-backdrop-filter: blur(20px) saturate(1.8);
@@ -601,6 +607,30 @@
     }
     .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
     .copy-btn.copied { color: #10b981; border-color: #10b981; }
+
+    /* BUG3-FIX */
+    pre {
+      overflow-x: auto;
+      max-width: 100%;
+      white-space: pre;
+      scrollbar-width: thin;
+      scrollbar-color: var(--highlight) transparent;
+      border-radius: 8px;
+      padding: 1.2rem;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    pre::-webkit-scrollbar { height: 6px; }
+    pre::-webkit-scrollbar-thumb { 
+      background: var(--highlight); 
+      border-radius: 3px; 
+    }
+    pre code {
+      white-space: pre;
+      word-break: normal;
+      overflow-wrap: normal;
+    }
+    
     .code-wrapper pre {
       margin: 0 !important;
       border-radius: 0 !important;

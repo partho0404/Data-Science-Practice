@@ -107,17 +107,18 @@
     /* ═══════════════════════════════════════════
        SIDEBAR
     ═══════════════════════════════════════════ */
+    /* BUG2-FIX */
     #sidebar {
       position: fixed;
-      top: 0; left: 0;
+      top: 60px; left: 0;
       width: var(--sidebar-w);
-      height: 100vh;
+      height: calc(100vh - 60px);
       background: var(--sidebar-bg);
       display: flex;
       flex-direction: column;
-      z-index: 100;
+      z-index: 999;
       transition: transform var(--transition);
-      overflow: hidden;
+      overflow-y: auto;
     }
     #sidebar.collapsed { transform: translateX(calc(-1 * var(--sidebar-w))); }
 
@@ -286,8 +287,10 @@
     /* ═══════════════════════════════════════════
        MAIN LAYOUT
     ═══════════════════════════════════════════ */
+    /* BUG2-FIX */
     #main-content {
-      margin-left: var(--sidebar-w);
+      margin-left: 240px;
+      padding-top: 60px;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -301,11 +304,14 @@
     /* ═══════════════════════════════════════════
        TOP NAVBAR
     ═══════════════════════════════════════════ */
+    /* BUG2-FIX */
     #topbar {
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 50;
-      height: var(--topbar-h);
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      height: 60px;
       background: var(--glass);
       backdrop-filter: blur(20px) saturate(1.8);
       -webkit-backdrop-filter: blur(20px) saturate(1.8);
@@ -601,6 +607,30 @@
     }
     .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
     .copy-btn.copied { color: #10b981; border-color: #10b981; }
+
+    /* BUG3-FIX */
+    pre {
+      overflow-x: auto;
+      max-width: 100%;
+      white-space: pre;
+      scrollbar-width: thin;
+      scrollbar-color: var(--highlight) transparent;
+      border-radius: 8px;
+      padding: 1.2rem;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    pre::-webkit-scrollbar { height: 6px; }
+    pre::-webkit-scrollbar-thumb { 
+      background: var(--highlight); 
+      border-radius: 3px; 
+    }
+    pre code {
+      white-space: pre;
+      word-break: normal;
+      overflow-wrap: normal;
+    }
+    
     .code-wrapper pre {
       margin: 0 !important;
       border-radius: 0 !important;
@@ -4232,15 +4262,13 @@ function shuffleOptions(q) {
 /* QUIZ-FIX-END */
 
 /* ─── Read-time estimator ────────────────────────────────────── */
+/* BUG1-FIX */
 function estimateReadTime(topic) {
-  const raw = [
-    topic.summary || '',
-    (topic.explanation || '').replace(/<[^>]+>/g, ''),
-    topic.code || '',
-    (topic.analogy || '').replace(/<[^>]+>/g, '')
-  ].join(' ');
-  const words = raw.trim().split(/\s+/).length;
-  return Math.max(3, Math.round(words / 200));
+  const words = (topic.explanation || '').split(' ').length;
+  let mins = Math.max(1, Math.round(words / 200));
+  if (topic.code) mins += 1;
+  if (topic.interviewQA && topic.interviewQA.length >= 5) mins += 1;
+  return Math.min(15, mins);
 }
 
 /* ─── Streak counter ─────────────────────────────────────────── */
@@ -4582,11 +4610,12 @@ function renderTopic(topic) {
 
     '<section class="section" data-type="code">' +
     '<h2>💻 Code Example</h2>' +
+    '<div style="position:relative; margin: 1rem 0;">' +
     '<div class="code-wrapper">' +
     '<span class="lang-badge">' + (topic.codeLanguage || 'python').toUpperCase() + '</span>' +
     '<button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>' +
     '<pre><code class="language-' + (topic.codeLanguage || 'python') + '">' + safeCode + '</code></pre>' +
-    '</div></section>' +
+    '</div></div></section>' +
 
     '<section class="section">' +
     '<h2>🔄 Real-World Analogy</h2>' +

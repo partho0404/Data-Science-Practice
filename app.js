@@ -77,15 +77,13 @@ function shuffleOptions(q) {
 /* QUIZ-FIX-END */
 
 /* ─── Read-time estimator ────────────────────────────────────── */
+/* BUG1-FIX */
 function estimateReadTime(topic) {
-  const raw = [
-    topic.summary || '',
-    (topic.explanation || '').replace(/<[^>]+>/g, ''),
-    topic.code || '',
-    (topic.analogy || '').replace(/<[^>]+>/g, '')
-  ].join(' ');
-  const words = raw.trim().split(/\s+/).length;
-  return Math.max(3, Math.round(words / 200));
+  const words = (topic.explanation || '').split(' ').length;
+  let mins = Math.max(1, Math.round(words / 200));
+  if (topic.code) mins += 1;
+  if (topic.interviewQA && topic.interviewQA.length >= 5) mins += 1;
+  return Math.min(15, mins);
 }
 
 /* ─── Streak counter ─────────────────────────────────────────── */
@@ -427,11 +425,12 @@ function renderTopic(topic) {
 
     '<section class="section" data-type="code">' +
     '<h2>💻 Code Example</h2>' +
+    '<div style="position:relative; margin: 1rem 0;">' +
     '<div class="code-wrapper">' +
     '<span class="lang-badge">' + (topic.codeLanguage || 'python').toUpperCase() + '</span>' +
     '<button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>' +
     '<pre><code class="language-' + (topic.codeLanguage || 'python') + '">' + safeCode + '</code></pre>' +
-    '</div></section>' +
+    '</div></div></section>' +
 
     '<section class="section">' +
     '<h2>🔄 Real-World Analogy</h2>' +
