@@ -914,5 +914,20 @@ const QUESTIONS_M4 = [
     options: ["READ UNCOMMITTED", "READ COMMITTED", "REPEATABLE READ", "SERIALIZABLE"],
     correct: 1,
     explanation: "READ COMMITTED is the default. It prevents dirty reads (seeing uncommitted changes of others) but allows non-repeatable reads (data can change between SELECTs in a transaction)."
+  },
+  /* ── NEW: Window Functions quiz questions ── */
+  {
+    id: "wf-q1", moduleId: 4, difficulty: "medium",
+    question: "Which SQL window function assigns a unique sequential integer to each row within a partition, resetting for each partition?",
+    options: ["RANK()", "DENSE_RANK()", "ROW_NUMBER()", "NTILE(4)"],
+    correct: 2,
+    explanation: "ROW_NUMBER() assigns a unique integer to every row within a partition, with no gaps or ties. RANK() gives the same number to ties but skips the next rank. DENSE_RANK() gives the same number to ties without skipping."
+  },
+  {
+    id: "wf-q2", moduleId: 4, difficulty: "hard",
+    question: "What does LAG(salary, 1) OVER (PARTITION BY dept ORDER BY hire_date) return?",
+    options: ["The next row's salary in the same department", "The previous row's salary in the same department ordered by hire date", "The department's average salary", "NULL for all rows"],
+    correct: 1,
+    explanation: "LAG(col, n) looks n rows BACK within the window partition. So LAG(salary, 1) OVER (PARTITION BY dept ORDER BY hire_date) returns the salary of the employee hired just before the current employee in the same department. The first row in each partition returns NULL."
   }
 ];

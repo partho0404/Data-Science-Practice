@@ -67,6 +67,8 @@ function getSortedTopics() {
 
 /* ─── Theme ─────────────────────────────────────────────────── */
 function applyTheme() {
+  // Set on both html and body to prevent flash and ensure cascade
+  document.documentElement.setAttribute('data-theme', state.theme);
   document.body.setAttribute('data-theme', state.theme);
   const icon = document.getElementById('theme-icon');
   const label = document.getElementById('theme-label');
@@ -122,19 +124,19 @@ function buildSidebar() {
     const visitedCount = topics.filter(function(t) { return state.visitedTopics.has(t.id); }).length;
 
     html += '<div class="module-item" id="module-' + modId + '">';
-    html += '<div class="module-header" onclick="toggleModule(' + modId + ')">';
+    html += '<div class="module-header" id="module-header-' + modId + '" role="button" aria-expanded="false" onclick="toggleModule(' + modId + ')">';
     html += '<span class="mod-icon">' + meta.icon + '</span>';
-    html += '<span class="mod-title">Module ' + modId + '</span>';
+    html += '<span class="mod-title">' + escapeHtml(meta.name) + '</span>';
     html += '<span class="mod-count">' + visitedCount + '/' + topics.length + '</span>';
     html += '<span class="chevron">›</span>';
     html += '</div>';
-    html += '<ul class="topics-list" id="topics-list-' + modId + '">';
-    topics.forEach(function(topic) {
+    html += '<ul class="topics-list" id="topics-list-' + modId + '" role="list">';
+    topics.forEach(function(topic, topicIdx) {
       const isVisited = state.visitedTopics.has(topic.id);
       html += '<li class="topic-item' + (isVisited ? ' visited' : '') + '" ';
       html += 'id="sidebar-topic-' + topic.id + '" ';
       html += 'onclick="navigateTo(' + topic.id + ')">';
-      html += '<span class="topic-num">' + topic.id + '</span>';
+      html += '<span class="topic-num">' + (topicIdx + 1) + '</span>';
       html += '<span class="topic-title">' + escapeHtml(topic.title) + '</span>';
       html += '<span class="check">✓</span>';
       html += '</li>';
@@ -152,7 +154,9 @@ function buildSidebar() {
 function toggleModule(modId) {
   const item = document.getElementById('module-' + modId);
   if (!item) return;
-  item.classList.toggle('open');
+  const isOpen = item.classList.toggle('open');
+  const header = document.getElementById('module-header-' + modId);
+  if (header) header.setAttribute('aria-expanded', String(isOpen));
 }
 
 function updateSidebarActiveState(topicId) {
@@ -198,11 +202,13 @@ function handleRoute() {
     renderWelcome();
     updateBreadcrumb(null, null);
     updatePrevNext(null);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   } else if (hash.startsWith('#topic-')) {
     const id = parseInt(hash.replace('#topic-', ''), 10);
     const topic = getTopicById(id);
     if (topic) {
       renderTopic(topic);
+      window.scrollTo({ top: 0, behavior: 'instant' });
       updateSidebarActiveState(id);
       markVisited(id);
       updateBreadcrumb(topic.moduleName, topic.title);
@@ -307,7 +313,7 @@ function renderTopic(topic) {
       '<span class="qa-chevron">▼</span>' +
       '</div>' +
       '<div class="qa-answer">' +
-      '<div class="qa-answer-inner">' + escapeHtml(qa.a) + '</div>' +
+      '<div class="qa-answer-inner">' + (qa.a || '') + '</div>' +
       '</div></div>';
   });
 
@@ -337,7 +343,7 @@ function renderTopic(topic) {
     '<p class="summary-line">🎯 ' + escapeHtml(topic.summary) + '</p>' +
     '</header>' +
 
-    '<section class="section">' +
+    '<section class="section" data-type="why">' +
     '<h2>🤔 Why It Matters</h2>' +
     (topic.whyMatters || '<p>Essential concept for data science interviews.</p>') +
     '</section>' +
@@ -352,7 +358,7 @@ function renderTopic(topic) {
     '<div class="visual-container">' + (topic.visual || '<pre>No visual available</pre>') + '</div>' +
     '</section>' +
 
-    '<section class="section">' +
+    '<section class="section" data-type="code">' +
     '<h2>💻 Code Example</h2>' +
     '<div class="code-wrapper">' +
     '<button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>' +
@@ -364,12 +370,12 @@ function renderTopic(topic) {
     '<div class="analogy-box">' + (topic.analogy || '<p>Think of it as a helpful everyday comparison.</p>') + '</div>' +
     '</section>' +
 
-    '<section class="section">' +
+    '<section class="section" data-type="qa">' +
     '<h2>❓ Interview Q&amp;A</h2>' +
     qaHtml +
     '</section>' +
 
-    '<section class="section">' +
+    '<section class="section" data-type="recap">' +
     '<h2>⚡ Quick Recap</h2>' +
     '<div class="recap-box"><ul>' + recapHtml + '</ul></div>' +
     '</section>' +
@@ -492,20 +498,30 @@ function selectSearchResult(id) {
   navigateTo(id);
 }
 
-/* ─── Sidebar toggle (mobile) ────────────────────────────────── */
+/* ─── Sidebar toggle (mobile + desktop) ─────────────────────── */
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebar-overlay');
+  const main = document.getElementById('main-content');
   if (!sidebar) return;
-  const isOpen = sidebar.classList.toggle('open');
-  if (overlay) overlay.classList.toggle('visible', isOpen);
+  if (window.innerWidth <= 768) {
+    // Mobile: slide in from left with overlay
+    const isOpen = sidebar.classList.toggle('open');
+    if (overlay) overlay.classList.toggle('visible', isOpen);
+  } else {
+    // Desktop: collapse sidebar, expand content
+    const isCollapsed = sidebar.classList.toggle('collapsed');
+    if (main) main.classList.toggle('full-width', isCollapsed);
+  }
 }
 
 function closeSidebar() {
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebar-overlay');
-  if (sidebar) sidebar.classList.remove('open');
+  const main = document.getElementById('main-content');
+  if (sidebar) { sidebar.classList.remove('open'); sidebar.classList.remove('collapsed'); }
   if (overlay) overlay.classList.remove('visible');
+  if (main) main.classList.remove('full-width');
 }
 
 /* ─── TEST ENGINE ─────────────────────────────────────────────── */

@@ -713,5 +713,13 @@ const QUESTIONS_M2A = [
     ],
     correct: 1,
     explanation: "Fitting the scaler on the full dataset leaks information about the test set's mean/std into the training set. To avoid this, fit the scaler on X_train only, then use that fitted scaler to transform both X_train and X_test."
+  },
+  /* ── NEW: pd.merge quiz question ── */
+  {
+    id: "merge-q1", moduleId: 1, difficulty: "medium",
+    question: "Which pd.merge() how parameter returns ALL rows from both DataFrames, filling NaN where there is no match?",
+    options: ["how='inner'", "how='left'", "how='right'", "how='outer'"],
+    correct: 3,
+    explanation: "how='outer' is a FULL OUTER JOIN — it returns all rows from both DataFrames, filling NaN where no match exists. how='inner' returns only matching rows. how='left' keeps all left rows. how='right' keeps all right rows."
   }
 ];

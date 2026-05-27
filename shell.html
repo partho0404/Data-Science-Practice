@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DS⚡Prep — Data Science Interview Preparation</title>
   <meta name="description" content="Complete Data Science & Analytics interview prep: Python, Pandas, Statistics, ML, SQL, ETL, Big Data — from zero to interview-ready." />
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+  <!-- Open Graph -->
+  <meta property="og:title" content="DS⚡Prep — Data Science Interview Prep" />
+  <meta property="og:description" content="From beginner to interview-ready: 57 in-depth DS topics, interactive quizzes, real interview Q&As across Python, ML, SQL, and Big Data." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ds-interview-prep.netlify.app/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="DS⚡Prep — Data Science Interview Prep" />
+  <!-- Dark mode: read theme BEFORE CSS renders to prevent flash -->
+  <script>!function(){var t=localStorage.getItem('ds_theme');if(t)document.documentElement.setAttribute('data-theme',t);}();</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -37,7 +48,7 @@
       --highlight: #e94560;
       --highlight2: #ff6b9d;
       --text: #1a1a2e;
-      --text-muted: #64748b;
+      --text-muted: #4a5568; /* increased from #64748b for WCAG AA compliance */
       --text-sidebar: #c8d0e0;
       --text-sidebar-muted: #7a8499;
       --card: #ffffff;
@@ -296,7 +307,7 @@
     }
 
     #hamburger {
-      display: none;
+      display: flex; /* always visible — collapses sidebar on desktop too */
       background: none;
       border: none;
       font-size: 20px;
@@ -305,6 +316,7 @@
       padding: 4px;
       border-radius: var(--radius-sm);
       transition: background 0.2s;
+      flex-shrink: 0;
     }
     #hamburger:hover { background: var(--border); }
 
@@ -402,6 +414,16 @@
     #content-area {
       flex: 1;
       padding: 2rem 2.5rem;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Prev/Next nav — must match content-area width exactly */
+    #prev-next-nav {
+      padding: 1rem 2.5rem 3rem;
+      display: flex;
+      gap: 12px;
       max-width: 860px;
       width: 100%;
       margin: 0 auto;
@@ -551,9 +573,14 @@
       border-radius: 0 !important;
       font-size: 13.5px !important;
       line-height: 1.7 !important;
-      max-height: 500px;
-      overflow-y: auto;
+      /* No max-height cap — full code visible without nested scroll */
     }
+
+    /* Section visual differentiation — each section type has a distinct identity */
+    .section[data-type="why"]   { border-left: 3px solid #3b82f6; padding-left: 16px; }
+    .section[data-type="code"]  { border-left: 3px solid #10b981; padding-left: 16px; }
+    .section[data-type="qa"]    { border-left: 3px solid #f59e0b; padding-left: 16px; }
+    .section[data-type="recap"] { border-left: 3px solid var(--highlight); padding-left: 16px; }
 
     /* Analogy box */
     .analogy-box {
@@ -656,14 +683,8 @@
     .chip:hover { border-color: var(--highlight); color: var(--highlight); background: rgba(233,69,96,0.06); transform: translateY(-1px); }
 
     /* ═══════════════════════════════════════════
-       PREV / NEXT NAV
+       PREV / NEXT NAV — moved to CONTENT AREA section above
     ═══════════════════════════════════════════ */
-    #prev-next-nav {
-      padding: 24px 40px 48px;
-      display: flex;
-      gap: 12px;
-      max-width: 900px;
-    }
     .nav-btn {
       flex: 1;
       display: flex;
@@ -1072,22 +1093,30 @@
       #sidebar { transform: translateX(calc(-1 * var(--sidebar-w))); }
       #sidebar.open { transform: translateX(0); }
       #main-content { margin-left: 0 !important; }
-      #hamburger { display: flex; }
       #content-area { padding: 20px 16px; }
       #prev-next-nav { padding: 16px 16px 40px; flex-direction: column; }
       .welcome-hero { padding: 32px 24px; }
       .welcome-hero h1 { font-size: 26px; }
       .hero-stats { gap: 20px; }
       .modules-grid { grid-template-columns: 1fr; }
-      .search-wrapper { flex: 1; }
       .module-checkboxes { grid-template-columns: 1fr; }
       .radio-row { flex-wrap: wrap; }
       .results-stats { grid-template-columns: 1fr 1fr; }
+      /* Search stretches to fill remaining topbar space */
+      .search-wrapper { flex: 1; min-width: 0; }
     }
     @media (max-width: 480px) {
       .topic-header h1 { font-size: 22px; }
       .section h2 { font-size: 16px; }
+      /* On very small screens: hide search label text, keep input */
       #theme-toggle .toggle-label { display: none; }
+      /* Topbar wraps to 2 rows: breadcrumb on top, search below */
+      #topbar { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; }
+      #topbar #breadcrumb { order: 1; flex: 1 1 100%; }
+      #topbar .search-wrapper { order: 2; flex: 1 1 0; min-width: 0; }
+      #topbar #theme-toggle { order: 3; flex-shrink: 0; }
+      #topbar #hamburger { order: 0; flex-shrink: 0; }
+      #content-area { padding: 16px 12px; }
     }
   </style>
 </head>
@@ -1106,7 +1135,7 @@
     <div class="sidebar-progress">
       <div class="progress-label">
         <span>Your Progress</span>
-        <span id="progress-text">0 / 50</span>
+        <span id="progress-text">0 / 0</span>
       </div>
       <div class="progress-bar-outer">
         <div class="progress-bar-inner" id="sidebar-progress-fill" style="width:0%"></div>
