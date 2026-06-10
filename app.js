@@ -187,7 +187,6 @@ function buildSidebar() {
       html += 'onclick="navigateTo(' + topic.id + ')">';
       html += '<span class="topic-num">' + (topicIdx + 1) + '</span>';
       html += '<span class="topic-title">' + escapeHtml(topic.title) + '</span>';
-      html += '<span class="time-badge">' + mins + 'm</span>';
       html += '<span class="check">✓</span>';
       html += '</li>';
     });

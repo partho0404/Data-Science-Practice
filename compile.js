@@ -7,6 +7,7 @@ function compile() {
   const workspace = __dirname;
   const shellPath = path.join(workspace, 'shell.html');
   const appPath = path.join(workspace, 'app.js');
+  const m0Path = path.join(workspace, 'data_m0.js');
   const m1m2Path = path.join(workspace, 'data_m1m2.js');
   const m2bPath = path.join(workspace, 'data_m2b.js');
   const m3m4Path = path.join(workspace, 'data_m3m4.js');
@@ -14,7 +15,7 @@ function compile() {
   const outputPath = path.join(workspace, 'index.html');
 
   // Verify files exist
-  const files = [shellPath, appPath, m1m2Path, m2bPath, m3m4Path, m5Path];
+  const files = [shellPath, appPath, m0Path, m1m2Path, m2bPath, m3m4Path, m5Path];
   for (const file of files) {
     if (!fs.existsSync(file)) {
       console.error(`Error: Required file not found: ${file}`);
@@ -25,6 +26,7 @@ function compile() {
   // Read files
   const shellHtml = fs.readFileSync(shellPath, 'utf8');
   const appJs = fs.readFileSync(appPath, 'utf8');
+  const m0Js = fs.readFileSync(m0Path, 'utf8');
   const m1m2Js = fs.readFileSync(m1m2Path, 'utf8');
   const m2bJs = fs.readFileSync(m2bPath, 'utf8');
   const m3m4Js = fs.readFileSync(m3m4Path, 'utf8');
@@ -32,6 +34,8 @@ function compile() {
 
   // Construct combined data block
   const combinedDataJs = `
+${m0Js}
+
 ${m1m2Js}
 
 ${m2bJs}
@@ -41,6 +45,7 @@ ${m3m4Js}
 ${m5Js}
 
 const TOPICS = [
+  ...TOPICS_M0,
   ...TOPICS_M1M2,
   ...TOPICS_M2B,
   ...TOPICS_M3M4,
@@ -85,13 +90,14 @@ ${appJs}
   console.log(`Topics count check:`);
   // Evaluate the combined data script in a sandbox context to count topics and questions
   try {
-    const sandbox = {};
+    eval(m0Js.replace(/const/g, 'var'));
     eval(m1m2Js.replace(/const/g, 'var'));
     eval(m2bJs.replace(/const/g, 'var'));
     eval(m3m4Js.replace(/const/g, 'var'));
     eval(m5Js.replace(/const/g, 'var'));
     
     const allTopics = [
+      ...TOPICS_M0,
       ...TOPICS_M1M2,
       ...TOPICS_M2B,
       ...TOPICS_M3M4,
@@ -106,8 +112,8 @@ ${appJs}
       ...QUESTIONS_M5
     ];
 
-    console.log(`- Total Topics: ${allTopics.length} (Expected: 50)`);
-    console.log(`- Total Questions: ${allQuestions.length} (Expected: 125+)`);
+    console.log(`- Total Topics: ${allTopics.length}`);
+    console.log(`- Total Questions: ${allQuestions.length}`);
     
     // Check by module
     const modules = {};
@@ -121,10 +127,6 @@ ${appJs}
       questionsByModule[q.moduleId] = (questionsByModule[q.moduleId] || 0) + 1;
     });
     console.log('- Questions per module:', questionsByModule);
-
-    if (allTopics.length !== 50 || allQuestions.length < 125) {
-      console.warn('WARNING: Counts do not match expected values (50 topics, 125+ questions).');
-    }
   } catch (err) {
     console.warn('Could not run code statistics evaluation: ', err.message);
   }
