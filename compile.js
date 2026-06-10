@@ -13,10 +13,11 @@ function compile() {
   const m3m4Path = path.join(workspace, 'data_m3m4.js');
   const m5Path = path.join(workspace, 'data_m5.js');
   const statsMissingPath = path.join(workspace, 'data_stats_missing.js');
+  const vizMissingPath = path.join(workspace, 'data_viz_missing.js');
   const outputPath = path.join(workspace, 'index.html');
 
   // Verify files exist
-  const files = [shellPath, appPath, m0Path, m1m2Path, m2bPath, m3m4Path, m5Path, statsMissingPath];
+  const files = [shellPath, appPath, m0Path, m1m2Path, m2bPath, m3m4Path, m5Path, statsMissingPath, vizMissingPath];
   for (const file of files) {
     if (!fs.existsSync(file)) {
       console.error(`Error: Required file not found: ${file}`);
@@ -33,6 +34,7 @@ function compile() {
   const m3m4Js = fs.readFileSync(m3m4Path, 'utf8');
   const m5Js = fs.readFileSync(m5Path, 'utf8');
   const statsMissingJs = fs.readFileSync(statsMissingPath, 'utf8');
+  const vizMissingJs = fs.readFileSync(vizMissingPath, 'utf8');
 
   // Construct combined data block
   const combinedDataJs = `
@@ -48,12 +50,15 @@ ${m5Js}
 
 ${statsMissingJs}
 
+${vizMissingJs}
+
 const TOPICS = [
   ...TOPICS_M0,
   ...TOPICS_M1M2,
   ...TOPICS_STATS_MISSING,
   ...TOPICS_M2B,
   ...TOPICS_M3M4,
+  ...TOPICS_VIZ_MISSING,
   ...TOPICS_M5
 ];
 
@@ -101,6 +106,7 @@ ${appJs}
     eval(m3m4Js.replace(/const/g, 'var'));
     eval(m5Js.replace(/const/g, 'var'));
     eval(statsMissingJs.replace(/const/g, 'var'));
+    eval(vizMissingJs.replace(/const/g, 'var'));
     
     const allTopics = [
       ...TOPICS_M0,
@@ -108,6 +114,7 @@ ${appJs}
       ...TOPICS_STATS_MISSING,
       ...TOPICS_M2B,
       ...TOPICS_M3M4,
+      ...TOPICS_VIZ_MISSING,
       ...TOPICS_M5
     ];
     const allQuestions = [
