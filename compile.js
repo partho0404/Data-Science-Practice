@@ -14,10 +14,12 @@ function compile() {
   const m5Path = path.join(workspace, 'data_m5.js');
   const statsMissingPath = path.join(workspace, 'data_stats_missing.js');
   const vizMissingPath = path.join(workspace, 'data_viz_missing.js');
+  const pythonPhase1Path = path.join(workspace, 'data_python_phase1.js');
+  const sqlToolsMissingPath = path.join(workspace, 'data_sql_tools_missing.js');
   const outputPath = path.join(workspace, 'index.html');
 
   // Verify files exist
-  const files = [shellPath, appPath, m0Path, m1m2Path, m2bPath, m3m4Path, m5Path, statsMissingPath, vizMissingPath];
+  const files = [shellPath, appPath, m0Path, m1m2Path, m2bPath, m3m4Path, m5Path, statsMissingPath, vizMissingPath, pythonPhase1Path, sqlToolsMissingPath];
   for (const file of files) {
     if (!fs.existsSync(file)) {
       console.error(`Error: Required file not found: ${file}`);
@@ -35,6 +37,8 @@ function compile() {
   const m5Js = fs.readFileSync(m5Path, 'utf8');
   const statsMissingJs = fs.readFileSync(statsMissingPath, 'utf8');
   const vizMissingJs = fs.readFileSync(vizMissingPath, 'utf8');
+  const pythonPhase1Js = fs.readFileSync(pythonPhase1Path, 'utf8');
+  const sqlToolsMissingJs = fs.readFileSync(sqlToolsMissingPath, 'utf8');
 
   // Construct combined data block
   const combinedDataJs = `
@@ -52,6 +56,10 @@ ${statsMissingJs}
 
 ${vizMissingJs}
 
+${pythonPhase1Js}
+
+${sqlToolsMissingJs}
+
 const TOPICS = [
   ...TOPICS_M0,
   ...TOPICS_M1M2,
@@ -59,7 +67,9 @@ const TOPICS = [
   ...TOPICS_M2B,
   ...TOPICS_M3M4,
   ...TOPICS_VIZ_MISSING,
-  ...TOPICS_M5
+  ...TOPICS_M5,
+  ...TOPICS_PYTHON_PHASE1,
+  ...TOPICS_SQL_TOOLS_MISSING
 ];
 
 const QUESTIONS = [
@@ -107,6 +117,8 @@ ${appJs}
     eval(m5Js.replace(/const/g, 'var'));
     eval(statsMissingJs.replace(/const/g, 'var'));
     eval(vizMissingJs.replace(/const/g, 'var'));
+    eval(pythonPhase1Js.replace(/const/g, 'var'));
+    eval(sqlToolsMissingJs.replace(/const/g, 'var'));
     
     const allTopics = [
       ...TOPICS_M0,
@@ -115,7 +127,9 @@ ${appJs}
       ...TOPICS_M2B,
       ...TOPICS_M3M4,
       ...TOPICS_VIZ_MISSING,
-      ...TOPICS_M5
+      ...TOPICS_M5,
+      ...TOPICS_PYTHON_PHASE1,
+      ...TOPICS_SQL_TOOLS_MISSING
     ];
     const allQuestions = [
       ...QUESTIONS_M1,
